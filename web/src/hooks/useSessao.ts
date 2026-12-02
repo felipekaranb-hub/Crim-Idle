@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { carregarGolpes } from '../game/acoes'
 import { carregarJogador } from '../game/conta'
 import { serverNow, syncServerTime } from '../game/serverTime'
 import { useGame } from '../game/store'
@@ -20,6 +21,8 @@ function perfilDev(): Profile {
     calor: 0,
     calorEm: agora,
     presoAte: null,
+    presoTier: null,
+    fugaTentada: false,
     hospitalAte: null,
     faccao: null,
   }
@@ -31,7 +34,7 @@ function perfilDev(): Profile {
  */
 export function useSessao() {
   useEffect(() => {
-    const { setSessao, setErro, hydrate, reset } = useGame.getState()
+    const { setSessao, setErro, setGolpes, hydrate, reset } = useGame.getState()
 
     if (!supabase) {
       hydrate(perfilDev(), { suja: 0, limpa: 0, ficha: 0, diamante: 0 })
@@ -45,9 +48,13 @@ export function useSessao() {
 
     async function carregar(id: string) {
       try {
-        const { profile, wallet } = await carregarJogador(id)
+        const [{ profile, wallet, maestria }, golpes] = await Promise.all([
+          carregarJogador(id),
+          useGame.getState().golpes.length ? Promise.resolve(null) : carregarGolpes(),
+        ])
         if (!ativo || userId !== id) return
-        hydrate(profile, wallet)
+        if (golpes) setGolpes(golpes)
+        hydrate(profile, wallet, maestria)
       } catch (e) {
         if (!ativo || userId !== id) return
         setErro(e instanceof Error ? e.message : String(e))

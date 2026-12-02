@@ -12,6 +12,10 @@ supabase/   migrations do Postgres (schema, RLS, funções)
 docs/       resumo do design e decisões
 ```
 
+## Jogar
+
+Versão publicada: https://felipekaranb-hub.github.io/Crim-Idle/
+
 ## Rodando o app
 
 ```bash
@@ -37,7 +41,7 @@ Sem `.env.local` o app abre em modo dev, sem backend.
 ```bash
 docker run -d --name crim-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:16
 export PGHOST=localhost PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres
-for f in supabase/tests/bootstrap.sql supabase/migrations/*.sql supabase/tests/m0.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || break; done
+for f in supabase/tests/bootstrap.sql supabase/migrations/*.sql supabase/tests/m0.sql supabase/tests/m1.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || break; done
 docker rm -f crim-test
 ```
 
@@ -48,7 +52,7 @@ docker rm -f crim-test
 | Marco | Conteúdo | Status |
 | --- | --- | --- |
 | M0 | Fundação: login, perfil, moedas, relógio do servidor, shell mobile | Pronto |
-| M1 | Nível, XP, atributos, disposição, golpes 1–6, cadeia | — |
+| M1 | Nível, XP, atributos, disposição, golpes 1–6, cadeia | Pronto (em teste) |
 | M2 | Gatonet, Desmanche, Banca; cofre, offline, calor, batida | — |
 | M3 | Gacha de Bando, gerentes, maestria, auto-golpe | — |
 | M4 | Espaços públicos, PvP solo e de bonde, gangues, chat | — |

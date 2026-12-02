@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Profile, Sessao, Tab, Wallet } from './types'
+import type { Golpe, Maestria, Profile, Sessao, Tab, Wallet } from './types'
 
 interface GameState {
   tab: Tab
@@ -8,11 +8,15 @@ interface GameState {
   erro: string | null
   profile: Profile | null
   wallet: Wallet
+  maestria: Record<string, Maestria>
+  /** Catálogo de golpes vindo do banco. */
+  golpes: Golpe[]
   setTab: (tab: Tab) => void
   setSessao: (sessao: Sessao) => void
   setErro: (erro: string | null) => void
+  setGolpes: (golpes: Golpe[]) => void
   /** Estado vem sempre do servidor; o cliente só substitui o que recebeu. */
-  hydrate: (profile: Profile, wallet: Wallet) => void
+  hydrate: (profile: Profile, wallet: Wallet, maestria?: Record<string, Maestria>) => void
   /** Limpa tudo ao sair. */
   reset: () => void
 }
@@ -25,9 +29,13 @@ export const useGame = create<GameState>((set) => ({
   erro: null,
   profile: null,
   wallet: emptyWallet,
+  maestria: {},
+  golpes: [],
   setTab: (tab) => set({ tab }),
   setSessao: (sessao) => set({ sessao }),
   setErro: (erro) => set({ erro }),
-  hydrate: (profile, wallet) => set({ profile, wallet, erro: null }),
-  reset: () => set({ tab: 'golpes', profile: null, wallet: emptyWallet, erro: null }),
+  setGolpes: (golpes) => set({ golpes }),
+  hydrate: (profile, wallet, maestria) =>
+    set((s) => ({ profile, wallet, maestria: maestria ?? s.maestria, erro: null })),
+  reset: () => set({ tab: 'golpes', profile: null, wallet: emptyWallet, maestria: {}, erro: null }),
 }))

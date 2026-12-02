@@ -4,16 +4,12 @@ import { sair } from './game/conta'
 import { useGame } from './game/store'
 import type { Tab } from './game/types'
 import { useSessao } from './hooks/useSessao'
+import { Golpes } from './screens/Golpes'
 import { Login } from './screens/Login'
 import { Perfil } from './screens/Perfil'
 import { Placeholder } from './screens/Placeholder'
 
-const screens: Record<Tab, { title: string; milestone: string; description: string }> = {
-  golpes: {
-    title: 'Golpes',
-    milestone: 'M1',
-    description: 'Do roubo de velhinha ao carro-forte. Requisitos de nível e atributo, disposição e cadeia.',
-  },
+const screens: Record<Exclude<Tab, 'golpes' | 'perfil'>, { title: string; milestone: string; description: string }> = {
   negocios: {
     title: 'Negócios',
     milestone: 'M2',
@@ -28,11 +24,6 @@ const screens: Record<Tab, { title: string; milestone: string; description: stri
     title: 'Gangue',
     milestone: 'M4',
     description: 'Crie ou entre numa gangue, chame o bonde e parta pra cima nos espaços públicos.',
-  },
-  perfil: {
-    title: 'Perfil',
-    milestone: 'M0',
-    description: 'Nível, XP, atributos, disposição e calor.',
   },
 }
 
@@ -91,6 +82,8 @@ export default function App() {
           <ErroCarregar erro={erro} />
         ) : tab === 'perfil' ? (
           <Perfil />
+        ) : tab === 'golpes' ? (
+          <Golpes />
         ) : (
           <Placeholder {...screens[tab]} />
         )}

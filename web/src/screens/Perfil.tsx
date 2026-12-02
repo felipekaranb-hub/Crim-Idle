@@ -1,20 +1,20 @@
+import { useState } from 'react'
 import { Barra } from '../components/Barra'
+import { distribuirPontos } from '../game/acoes'
 import { sair } from '../game/conta'
 import {
   ATRIBUTOS,
   DISPOSICAO_MAX,
+  calorAtual,
   disposicaoAtual,
   faixaCalor,
   msAteProximaDisposicao,
   xpProximo,
 } from '../game/formulas'
 import { useGame } from '../game/store'
+import type { Atributo } from '../game/types'
 import { useServerNow } from '../hooks/useServerNow'
-
-function mmss(ms: number): string {
-  const s = Math.ceil(ms / 1000)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
+import { formatarTempo } from '../lib/format'
 
 const card = 'rounded-xl border border-muro bg-concreto p-4'
 
@@ -22,13 +22,29 @@ export function Perfil() {
   const profile = useGame((s) => s.profile)
   const sessao = useGame((s) => s.sessao)
   const agora = useServerNow()
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   if (!profile) return null
+
+  async function somar(atributo: Atributo, qtd: number) {
+    setOcupado(true)
+    setErro(null)
+    try {
+      await distribuirPontos(atributo, qtd)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+    } finally {
+      setOcupado(false)
+    }
+  }
 
   const xpMax = xpProximo(profile.nivel)
   const disp = disposicaoAtual(profile.disposicao, profile.disposicaoEm, agora)
   const proxDisp = msAteProximaDisposicao(profile.disposicao, profile.disposicaoEm, agora)
-  const faixa = faixaCalor(profile.calor)
+  const calor = calorAtual(profile.calor, profile.calorEm, agora)
+  const faixa = faixaCalor(calor)
+  const podeDistribuir = sessao === 'logado' && profile.pontosLivres > 0
 
   return (
     <section className="flex flex-1 flex-col gap-3 p-4">
@@ -62,19 +78,20 @@ export function Perfil() {
         </div>
         <Barra valor={disp} max={DISPOSICAO_MAX} cor="bg-ficha" rotulo="Disposição" />
         <p className="mt-2 text-xs text-zinc-500">
-          {proxDisp === null ? 'Cheia. Bora pro corre.' : `+1 em ${mmss(proxDisp)}`}
+          {proxDisp === null ? 'Cheia. Bora pro corre.' : `+1 em ${formatarTempo(proxDisp)}`}
         </p>
       </div>
 
       <div className={card}>
         <div className="mb-2 flex justify-between text-sm">
           <span className="font-semibold">Calor</span>
-          <span className="tabular-nums text-zinc-400">{Math.floor(profile.calor)} / 100</span>
+          <span className="tabular-nums text-zinc-400">{Math.floor(calor)} / 100</span>
         </div>
-        <Barra valor={profile.calor} max={100} cor={faixa.cor} rotulo="Calor" />
+        <Barra valor={calor} max={100} cor={faixa.cor} rotulo="Calor" />
         <p className="mt-2 text-xs text-zinc-500">
           {faixa.nome}
           {faixa.batidaPorHora > 0 && ` · ${(faixa.batidaPorHora * 100).toLocaleString('pt-BR')}% de batida por hora`}
+          {' · cai 5 por hora'}
         </p>
       </div>
 
@@ -92,10 +109,28 @@ export function Perfil() {
                 <p className="text-sm font-semibold">{a.nome}</p>
                 <p className="truncate text-xs text-zinc-500">{a.uso}</p>
               </div>
-              <span className="text-lg font-bold tabular-nums">{profile.atributos[a.key]}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold tabular-nums">{profile.atributos[a.key]}</span>
+                {podeDistribuir && (
+                  <button
+                    type="button"
+                    onClick={() => void somar(a.key, 1)}
+                    disabled={ocupado}
+                    aria-label={`Somar 1 em ${a.nome}`}
+                    className="h-8 w-8 rounded-lg bg-ficha text-lg font-black leading-none text-asfalto active:brightness-90 disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
+        {erro && (
+          <p role="alert" className="mt-3 text-sm text-sirene">
+            {erro}
+          </p>
+        )}
       </div>
 
       {sessao === 'logado' && (

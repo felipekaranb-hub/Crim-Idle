@@ -27,3 +27,11 @@ Fonte da verdade: [`GDD.md`](GDD.md) (versão online: https://claude.ai/artifact
 - PvP sem comunicação nos golpes; chat de gangue liberado, sem verificação de idade (risco aceito).
 - Falhou em golpe = cadeia.
 - Lavagem de dinheiro e reformas com tempo de obra entram.
+
+## Golpes (M1, implementado)
+
+- Catálogo na tabela `public.golpes` (fonte única: o app lê de lá). Golpes 1 a 6 do GDD.
+- `fazer_golpe(id)` decide tudo no servidor: requisitos de nível e atributo, gasto de disposição, uma rolagem por etapa (`chance_etapa`), calor (+10%/+25% de dificuldade a partir de 70/90), XP e nível (+3 pontos por nível, teto 50), recompensa e XP por etapa concluída, drop de ficha (3% por golpe completo) e maestria (+10% de grana por estrela, 10/50/150 sucessos).
+- Dificuldade D de cada etapa: primeiro chute, calibrado para ~70% de chance com o atributo no mínimo exigido (velhinha: 83%).
+- Falhou = cadeia por 5 min × tier (+50% com calor acima de 70). Uma tentativa de fuga por prisão: Malícia contra 5 × tier; falhou, dobra o tempo que falta.
+- Fiança (GL) e advogado (diamante) ficam para quando essas moedas existirem (M5/M6).

@@ -3,7 +3,7 @@
  * Servem apenas para EXIBIÇÃO. Quem decide é o servidor; quando houver
  * espelho em SQL, o nome da função fica indicado ao lado.
  */
-import type { Atributo } from './types'
+import type { Atributo, Golpe, Profile } from './types'
 
 // --- Apelido -----------------------------------------------------------------
 
@@ -54,7 +54,20 @@ export function msAteProximaDisposicao(gravada: number, gravadaEm: number, agora
   return MS_POR_DISPOSICAO - (decorrido % MS_POR_DISPOSICAO)
 }
 
-// --- Calor -------------------------------------------------------------------
+// --- Calor (SQL: public.calor_atual, public.fator_calor) ----------------------
+
+/** Calor cai 5 por hora desde o último registro. */
+export function calorAtual(gravado: number, gravadoEm: number, agora: number): number {
+  const horas = Math.max(0, agora - gravadoEm) / 3_600_000
+  return Math.max(0, gravado - 5 * horas)
+}
+
+/** Quente (70+): dificuldade +10%. Operação policial (90+): +25%. */
+export function fatorCalor(calor: number): number {
+  if (calor >= 90) return 1.25
+  if (calor >= 70) return 1.1
+  return 1
+}
 
 export interface FaixaCalor {
   nome: string
@@ -68,4 +81,46 @@ export function faixaCalor(calor: number): FaixaCalor {
   if (calor >= 70) return { nome: 'Quente', batidaPorHora: 0.06, cor: 'bg-orange-500' }
   if (calor >= 40) return { nome: 'Vigiado', batidaPorHora: 0.02, cor: 'bg-ficha' }
   return { nome: 'Tranquilo', batidaPorHora: 0, cor: 'bg-limpa' }
+}
+
+// --- Golpes (SQL: public.chance_etapa e public.fazer_golpe) ------------------
+
+/** chance = clamp(50% + (poder - D) / D * 50%, 10%, 95%) */
+export function chanceEtapa(poder: number, dificuldade: number): number {
+  return Math.min(0.95, Math.max(0.1, 0.5 + ((poder - dificuldade) / dificuldade) * 0.5))
+}
+
+/** Chance de completar todas as etapas (o servidor rola uma por uma). */
+export function chanceGolpe(profile: Profile, golpe: Golpe, calor: number): number {
+  const fator = fatorCalor(calor)
+  return golpe.etapas.reduce((acc, e) => {
+    const poder = e.atributos.reduce((s, a) => s + profile.atributos[a], 0)
+    return acc * chanceEtapa(poder, e.dificuldade * fator)
+  }, 1)
+}
+
+/** O que falta para liberar o golpe (vazio = liberado). */
+export function faltaParaGolpe(profile: Profile, golpe: Golpe): string[] {
+  const falta: string[] = []
+  if (profile.nivel < golpe.nivelMin) falta.push(`Nível ${golpe.nivelMin}`)
+  for (const a of ATRIBUTOS) {
+    const min = golpe.requisitos[a.key]
+    if (min !== undefined && profile.atributos[a.key] < min) falta.push(`${a.nome} ${min}`)
+  }
+  return falta
+}
+
+/** Maestria: 10/50/150 sucessos = 1/2/3 estrelas (+10% de recompensa cada). */
+export function estrelas(sucessos: number): number {
+  if (sucessos >= 150) return 3
+  if (sucessos >= 50) return 2
+  if (sucessos >= 10) return 1
+  return 0
+}
+
+export const MARCOS_MAESTRIA = [10, 50, 150]
+
+/** Fuga da cadeia: Malícia contra 5 × tier do golpe. */
+export function chanceFuga(malicia: number, tier: number): number {
+  return chanceEtapa(malicia, 5 * tier)
 }

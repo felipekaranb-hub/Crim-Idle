@@ -5,7 +5,8 @@ name: Publicar no GitHub Pages
 # Quem protege os dados é a RLS do banco, não o sigilo dessa chave.
 on:
   push:
-    branches: [main, m0-auth]
+    # main + branches de marco em teste (o último push publicado vence)
+    branches: [main, m0-auth, m1-golpes]
   workflow_dispatch:
 
 permissions:
