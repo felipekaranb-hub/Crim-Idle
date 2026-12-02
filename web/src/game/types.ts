@@ -31,6 +31,8 @@ export interface Profile {
   fugaTentada: boolean
   hospitalAte: number | null
   faccao: Faccao | null
+  /** Até quando o servidor já calculou produção, calor e batidas. */
+  liquidadoEm: number
 }
 
 export interface EtapaGolpe {
@@ -80,6 +82,35 @@ export interface ResultadoFuga {
   sucesso: boolean
   chance: number
   presoAte: number | null
+}
+
+/** Espelho de `public.negocios` (catálogo no banco). */
+export interface Negocio {
+  id: string
+  ordem: number
+  nome: string
+  descricao: string
+  nivelMin: number
+  custoBase: number
+  /** GS por segundo por nível. */
+  producaoBase: number
+  gerenteAtributo: Atributo
+}
+
+/** Espelho de `public.negocios_jogador`. */
+export interface MeuNegocio {
+  negocioId: string
+  nivel: number
+  /** Cofre no instante `liquidadoEm` do perfil. */
+  cofre: number
+  fechadoAte: number | null
+}
+
+export interface Evento {
+  id: number
+  tipo: 'batida' | string
+  dados: { negocio?: string; confiscado?: number; ate?: string }
+  criadoEm: number
 }
 
 /**

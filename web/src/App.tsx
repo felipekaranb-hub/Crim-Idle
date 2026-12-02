@@ -4,17 +4,14 @@ import { sair } from './game/conta'
 import { useGame } from './game/store'
 import type { Tab } from './game/types'
 import { useSessao } from './hooks/useSessao'
+import { EnquantoFora } from './components/EnquantoFora'
 import { Golpes } from './screens/Golpes'
+import { Negocios } from './screens/Negocios'
 import { Login } from './screens/Login'
 import { Perfil } from './screens/Perfil'
 import { Placeholder } from './screens/Placeholder'
 
-const screens: Record<Exclude<Tab, 'golpes' | 'perfil'>, { title: string; milestone: string; description: string }> = {
-  negocios: {
-    title: 'Negócios',
-    milestone: 'M2',
-    description: 'Gatonet, Desmanche, Banca... produção idle, cofre de 8 h e animações AFK.',
-  },
+const screens: Record<Exclude<Tab, 'golpes' | 'perfil' | 'negocios'>, { title: string; milestone: string; description: string }> = {
   bando: {
     title: 'Bando',
     milestone: 'M3',
@@ -69,6 +66,8 @@ export default function App() {
   const sessao = useGame((s) => s.sessao)
   const profile = useGame((s) => s.profile)
   const erro = useGame((s) => s.erro)
+  const resumo = useGame((s) => s.resumo)
+  const setResumo = useGame((s) => s.setResumo)
 
   if (sessao === 'carregando') return <Carregando />
   if (sessao === 'deslogado') return <Login />
@@ -84,11 +83,14 @@ export default function App() {
           <Perfil />
         ) : tab === 'golpes' ? (
           <Golpes />
+        ) : tab === 'negocios' ? (
+          <Negocios />
         ) : (
           <Placeholder {...screens[tab]} />
         )}
       </main>
       <BottomNav />
+      {resumo && <EnquantoFora onFechar={() => setResumo(false)} />}
     </div>
   )
 }

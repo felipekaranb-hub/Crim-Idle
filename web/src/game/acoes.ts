@@ -5,7 +5,7 @@
  */
 import { carregarJogador, precisaBackend } from './conta'
 import { useGame } from './store'
-import type { Atributo, EtapaGolpe, Golpe, ResultadoFuga, ResultadoGolpe } from './types'
+import type { Atributo, EtapaGolpe, Golpe, Negocio, ResultadoFuga, ResultadoGolpe } from './types'
 
 const ERROS: Record<string, string> = {
   nao_logado: 'Sessão expirou. Entra de novo.',
@@ -20,6 +20,8 @@ const ERROS: Record<string, string> = {
   nao_preso: 'Você não tá preso.',
   fuga_ja_tentada: 'Já tentou fugir dessa vez.',
   sem_pontos: 'Sem pontos livres.',
+  negocio_inexistente: 'Esse negócio não existe.',
+  sem_grana: 'Grana suja insuficiente.',
   atributo_invalido: 'Atributo inválido.',
   quantidade_invalida: 'Quantidade inválida.',
 }
@@ -70,7 +72,7 @@ export async function recarregar(): Promise<void> {
   const id = useGame.getState().profile?.id
   if (!id) return
   const j = await carregarJogador(id)
-  useGame.getState().hydrate(j.profile, j.wallet, j.maestria)
+  useGame.getState().hydrate(j.profile, j.wallet, j)
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -117,4 +119,58 @@ export async function tentarFuga(): Promise<ResultadoFuga> {
 export async function distribuirPontos(atributo: Atributo, qtd = 1): Promise<void> {
   await rpc<null>('distribuir_pontos', { p_atributo: atributo, p_qtd: qtd })
   await recarregar()
+}
+
+// --- Negócios ------------------------------------------------------------------
+
+interface NegocioRow {
+  id: string
+  ordem: number
+  nome: string
+  descricao: string
+  nivel_min: number
+  custo_base: number | string
+  producao_base: number | string
+  gerente_atributo: Atributo
+}
+
+/** Catálogo de negócios (fonte única: tabela public.negocios). */
+export async function carregarNegocios(): Promise<Negocio[]> {
+  const { data, error } = await precisaBackend().from('negocios').select('*').order('ordem')
+  if (error) throw new Error(`Não deu pra carregar os negócios: ${error.message}`)
+  return (data as NegocioRow[]).map((r) => ({
+    id: r.id,
+    ordem: r.ordem,
+    nome: r.nome,
+    descricao: r.descricao,
+    nivelMin: r.nivel_min,
+    custoBase: Number(r.custo_base),
+    producaoBase: Number(r.producao_base),
+    gerenteAtributo: r.gerente_atributo,
+  }))
+}
+
+/** Pede ao servidor para calcular o tempo que passou (produção, calor, batidas). */
+export async function sincronizar(): Promise<void> {
+  await rpc<null>('sincronizar')
+}
+
+export async function subirNegocio(negocioId: string, qtd = 1): Promise<{ nivel: number; custo: number }> {
+  const r = await rpc<{ nivel: number; custo: number | string }>('subir_negocio', { p_negocio: negocioId, p_qtd: qtd })
+  await recarregar()
+  return { nivel: r.nivel, custo: Number(r.custo) }
+}
+
+export async function coletar(): Promise<{ total: number; porNegocio: Record<string, number> }> {
+  const r = await rpc<{ total: number | string; por_negocio: Record<string, number | string> }>('coletar')
+  await recarregar()
+  return {
+    total: Number(r.total),
+    porNegocio: Object.fromEntries(Object.entries(r.por_negocio).map(([k, v]) => [k, Number(v)])),
+  }
+}
+
+export async function marcarEventosVistos(): Promise<void> {
+  await rpc<null>('marcar_eventos_vistos')
+  useGame.getState().setEventos([])
 }

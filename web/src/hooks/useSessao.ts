@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { carregarGolpes } from '../game/acoes'
+import { carregarGolpes, carregarNegocios, sincronizar } from '../game/acoes'
 import { carregarJogador } from '../game/conta'
 import { serverNow, syncServerTime } from '../game/serverTime'
 import { useGame } from '../game/store'
@@ -25,6 +25,7 @@ function perfilDev(): Profile {
     fugaTentada: false,
     hospitalAte: null,
     faccao: null,
+    liquidadoEm: agora,
   }
 }
 
@@ -34,7 +35,7 @@ function perfilDev(): Profile {
  */
 export function useSessao() {
   useEffect(() => {
-    const { setSessao, setErro, setGolpes, hydrate, reset } = useGame.getState()
+    const { setSessao, setErro, setCatalogos, hydrate, reset } = useGame.getState()
 
     if (!supabase) {
       hydrate(perfilDev(), { suja: 0, limpa: 0, ficha: 0, diamante: 0 })
@@ -46,15 +47,27 @@ export function useSessao() {
     // undefined = ainda não ouvimos o Auth; null = sem sessão.
     let userId: string | null | undefined = undefined
 
+    // Resumo "Enquanto você tava fora..." ao abrir e ao voltar depois de 5 min.
+    let saiuEm: number | null = null
+    let primeiraCarga = true
+
     async function carregar(id: string) {
       try {
-        const [{ profile, wallet, maestria }, golpes] = await Promise.all([
+        // O servidor calcula o tempo que passou antes de lermos o estado.
+        await sincronizar()
+        const precisaCatalogo = useGame.getState().negocios.length === 0
+        const [jogador, catalogos] = await Promise.all([
           carregarJogador(id),
-          useGame.getState().golpes.length ? Promise.resolve(null) : carregarGolpes(),
+          precisaCatalogo ? Promise.all([carregarGolpes(), carregarNegocios()]) : Promise.resolve(null),
         ])
         if (!ativo || userId !== id) return
-        if (golpes) setGolpes(golpes)
-        hydrate(profile, wallet, maestria)
+        if (catalogos) setCatalogos(catalogos[0], catalogos[1])
+        hydrate(jogador.profile, jogador.wallet, jogador)
+        const longe = saiuEm !== null && Date.now() - saiuEm > 5 * 60_000
+        const temAlgo = jogador.eventos.length > 0 || jogador.negocios.some((n) => n.cofre >= 1)
+        if ((primeiraCarga || longe) && temAlgo) useGame.getState().setResumo(true)
+        primeiraCarga = false
+        saiuEm = null
       } catch (e) {
         if (!ativo || userId !== id) return
         setErro(e instanceof Error ? e.message : String(e))
@@ -67,6 +80,7 @@ export function useSessao() {
       if (id === userId) return // refresh de token etc.
       userId = id
       if (!id) {
+        primeiraCarga = true
         reset()
         setSessao('deslogado')
         return
@@ -80,7 +94,8 @@ export function useSessao() {
     })
 
     const aoVoltar = () => {
-      if (document.visibilityState === 'visible' && userId) void carregar(userId)
+      if (document.visibilityState === 'hidden') saiuEm = Date.now()
+      else if (userId) void carregar(userId)
     }
     document.addEventListener('visibilitychange', aoVoltar)
 

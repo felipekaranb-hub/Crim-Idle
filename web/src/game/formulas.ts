@@ -3,7 +3,7 @@
  * Servem apenas para EXIBIÇÃO. Quem decide é o servidor; quando houver
  * espelho em SQL, o nome da função fica indicado ao lado.
  */
-import type { Atributo, Golpe, Profile } from './types'
+import type { Atributo, Golpe, MeuNegocio, Negocio, Profile } from './types'
 
 // --- Apelido -----------------------------------------------------------------
 
@@ -64,10 +64,15 @@ export function msAteProximaDisposicao(gravada: number, gravadaEm: number, agora
 
 // --- Calor (SQL: public.calor_atual, public.fator_calor) ----------------------
 
-/** Calor cai 5 por hora desde o último registro. */
-export function calorAtual(gravado: number, gravadoEm: number, agora: number): number {
+/** Calor por hora: cai 5 e cada negócio aberto esquenta 0,5 (SQL: public.calor_taxa). */
+export function calorTaxa(negociosAbertos: number): number {
+  return 0.5 * negociosAbertos - 5
+}
+
+/** Calor agora, a partir do valor gravado (entre 0 e 100). */
+export function calorAtual(gravado: number, gravadoEm: number, agora: number, negociosAbertos = 0): number {
   const horas = Math.max(0, agora - gravadoEm) / 3_600_000
-  return Math.max(0, gravado - 5 * horas)
+  return Math.min(100, Math.max(0, gravado + calorTaxa(negociosAbertos) * horas))
 }
 
 /** Quente (70+): dificuldade +10%. Operação policial (90+): +25%. */
@@ -81,6 +86,11 @@ export interface FaixaCalor {
   nome: string
   batidaPorHora: number
   cor: string
+}
+
+/** Chance de batida por hora (SQL: public.chance_batida). */
+export function chanceBatidaPorHora(calor: number): number {
+  return faixaCalor(calor).batidaPorHora
 }
 
 /** Faixas do GDD > Cofre, offline e calor. */
@@ -131,4 +141,42 @@ export const MARCOS_MAESTRIA = [10, 50, 150]
 /** Fuga da cadeia: Malícia contra 5 × tier do golpe. */
 export function chanceFuga(malicia: number, tier: number): number {
   return chanceEtapa(malicia, 5 * tier)
+}
+
+// --- Negócios (SQL: custo_negocio, producao_negocio, cofre_horas, liquidar) --
+
+/** Custo para subir `qtd` níveis a partir do nível `nivel` (0 = comprar). */
+export function custoNegocio(base: number, nivel: number, qtd = 1): number {
+  return Math.ceil((base * 1.15 ** nivel * (1.15 ** qtd - 1)) / 0.15)
+}
+
+/** Quantos níveis dá pra comprar com `grana` (máx. 1000 por vez). */
+export function niveisQueDa(base: number, nivel: number, grana: number): number {
+  let qtd = 0
+  while (qtd < 1000 && custoNegocio(base, nivel, qtd + 1) <= grana) qtd++
+  return qtd
+}
+
+/** GS por segundo. Marcos (M5), gerente (M3) e respeito (prestígio) entram depois. */
+export function producaoNegocio(base: number, nivel: number, marcos = 0, atributoGerente = 0, respeito = 0): number {
+  return base * nivel * 2 ** marcos * (1 + atributoGerente / 100) * (1 + 0.02 * respeito)
+}
+
+/** O cofre guarda até 8 h de produção. */
+export const COFRE_HORAS = 8
+
+export function capacidadeCofre(negocio: Negocio, nivel: number): number {
+  return producaoNegocio(negocio.producaoBase, nivel) * 3600 * COFRE_HORAS
+}
+
+export function estaAberto(meu: MeuNegocio, agora: number): boolean {
+  return meu.fechadoAte === null || meu.fechadoAte <= agora
+}
+
+/** Cofre agora, só para exibir (o servidor recalcula ao coletar). */
+export function cofreAtual(negocio: Negocio, meu: MeuNegocio, liquidadoEm: number, agora: number): number {
+  const desde = Math.max(liquidadoEm, meu.fechadoAte ?? liquidadoEm)
+  const segundos = Math.max(0, agora - desde) / 1000
+  const cap = capacidadeCofre(negocio, meu.nivel)
+  return Math.min(cap, meu.cofre + producaoNegocio(negocio.producaoBase, meu.nivel) * segundos)
 }

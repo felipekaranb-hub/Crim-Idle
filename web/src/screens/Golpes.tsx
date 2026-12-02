@@ -5,7 +5,6 @@ import {
   ATRIBUTOS,
   DISPOSICAO_MAX,
   MARCOS_MAESTRIA,
-  calorAtual,
   chanceFuga,
   chanceGolpe,
   disposicaoAtual,
@@ -15,6 +14,7 @@ import {
 } from '../game/formulas'
 import { useGame } from '../game/store'
 import type { Golpe, Profile, ResultadoFuga, ResultadoGolpe } from '../game/types'
+import { useCalor } from '../hooks/useCalor'
 import { useServerNow } from '../hooks/useServerNow'
 import { formatarChance, formatFaixa, formatGrana, formatarTempo } from '../lib/format'
 
@@ -208,6 +208,7 @@ export function Golpes() {
   const golpes = useGame((s) => s.golpes)
   const sessao = useGame((s) => s.sessao)
   const agora = useServerNow()
+  const calor = useCalor(agora)
   const [ocupado, setOcupado] = useState(false)
   const [resultado, setResultado] = useState<ResultadoGolpe | null>(null)
   const [fuga, setFuga] = useState<ResultadoFuga | null>(null)
@@ -227,7 +228,6 @@ export function Golpes() {
   }
 
   const disp = disposicaoAtual(profile.disposicao, profile.disposicaoEm, agora)
-  const calor = calorAtual(profile.calor, profile.calorEm, agora)
   const faixa = faixaCalor(calor)
   const preso = (profile.presoAte ?? 0) > agora
 

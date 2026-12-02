@@ -6,7 +6,7 @@ name: Publicar no GitHub Pages
 on:
   push:
     # main + branches de marco em teste (o último push publicado vence)
-    branches: [main, m0-auth, m1-golpes]
+    branches: [main, m0-auth, m1-golpes, m2-negocios]
   workflow_dispatch:
 
 permissions:

@@ -50,3 +50,16 @@ Pedido: sensação de progressão rápida no começo que cai com o tempo. Simula
 | Libera Falso sequestro | não libera | 19 dias |
 
 Refazer a simulação quando o bando (M3) passar a somar atributos.
+
+## Negócios (M2, implementado)
+
+- Catálogo em `public.negocios` (Gatonet, Desmanche, Banca do bicho; números do GDD). Boate, Laboratório e Contrabando entram no M5.
+- Tudo é calculado no servidor por `liquidar(uid)`, chamada antes de qualquer ação (`sincronizar`, `subir_negocio`, `coletar`, `fazer_golpe`). Ela leva o jogador de `liquidado_em` até agora, hora a hora:
+  - produção de cada negócio aberto, com o cofre limitado a 8 h de produção;
+  - calor: −5/h e +0,5/h por negócio aberto;
+  - a cada hora cheia, rola a batida pela faixa de calor (2% / 6% / 15%). A batida fecha um negócio aleatório por 2 h, confisca 20% do cofre dele e grava um evento.
+  - Mais de 48 h fora: só as últimas 48 h rolam batida.
+- Custo de n → n+1: `base · 1,15^n`. Produção: `base · n · 2^marcos · (1 + gerente/100) · (1 + 0,02 · respeito)`; marcos, gerente e respeito ainda valem zero.
+- "Enquanto você tava fora...": aparece ao abrir o app (ou voltar depois de 5 min) quando há algo nos cofres ou batida não vista. Coletar zera os cofres e marca os eventos como vistos.
+- Cenas AFK provisórias em CSS/emoji (`components/Cena.tsx`), com velocidade que cresce com o nível e estados fechado e cofre cheio. A arte em Rive substitui depois.
+- Ficam para depois: reabrir com advogado/arrego, bônus de anúncio, VIP do cofre.

@@ -41,7 +41,7 @@ Sem `.env.local` o app abre em modo dev, sem backend.
 ```bash
 docker run -d --name crim-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:16
 export PGHOST=localhost PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres
-for f in supabase/tests/bootstrap.sql supabase/migrations/*.sql supabase/tests/m0.sql supabase/tests/m1.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || break; done
+for f in supabase/tests/bootstrap.sql supabase/migrations/*.sql supabase/tests/m*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || break; done
 docker rm -f crim-test
 ```
 
@@ -53,7 +53,7 @@ docker rm -f crim-test
 | --- | --- | --- |
 | M0 | Fundação: login, perfil, moedas, relógio do servidor, shell mobile | Pronto |
 | M1 | Nível, XP, atributos, disposição, golpes 1–6, cadeia | Pronto (em teste) |
-| M2 | Gatonet, Desmanche, Banca; cofre, offline, calor, batida | — |
+| M2 | Gatonet, Desmanche, Banca; cofre, offline, calor, batida | Pronto (em teste) |
 | M3 | Gacha de Bando, gerentes, maestria, auto-golpe | — |
 | M4 | Espaços públicos, PvP solo e de bonde, gangues, chat | — |
 | M5 | Lavagem, reformas, todos os negócios, outros gachas | — |

@@ -6,7 +6,7 @@
 import type { AuthError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { validarApelido } from './formulas'
-import type { Faccao, Maestria, Profile, Wallet } from './types'
+import type { Evento, Faccao, Maestria, MeuNegocio, Profile, Wallet } from './types'
 
 interface ProfileRow {
   id: string
@@ -28,6 +28,7 @@ interface ProfileRow {
   fuga_tentada: boolean
   hospital_ate: string | null
   faccao: Faccao | null
+  liquidado_em: string
 }
 
 interface WalletRow {
@@ -62,6 +63,7 @@ function toProfile(r: ProfileRow): Profile {
     fugaTentada: r.fuga_tentada,
     hospitalAte: ms(r.hospital_ate),
     faccao: r.faccao,
+    liquidadoEm: ms(r.liquidado_em)!,
   }
 }
 
@@ -83,24 +85,37 @@ export interface Jogador {
   profile: Profile
   wallet: Wallet
   maestria: Record<string, Maestria>
+  negocios: MeuNegocio[]
+  eventos: Evento[]
 }
 
 /** Busca perfil, carteira e maestria do jogador logado. */
 export async function carregarJogador(userId: string): Promise<Jogador> {
   const sb = precisaBackend()
-  const [p, w, m] = await Promise.all([
+  const [p, w, m, n, e] = await Promise.all([
     sb.from('profiles').select('*').eq('id', userId).single<ProfileRow>(),
     sb.from('wallets').select('suja, limpa, ficha, diamante').eq('user_id', userId).single<WalletRow>(),
     sb.from('golpes_jogador').select('golpe_id, tentativas, sucessos').eq('user_id', userId),
+    sb.from('negocios_jogador').select('negocio_id, nivel, cofre, fechado_ate').eq('user_id', userId),
+    sb.from('eventos').select('id, tipo, dados, criado_em').eq('user_id', userId).eq('visto', false)
+      .order('criado_em', { ascending: false }).limit(50),
   ])
   if (p.error) throw new Error(`Não deu pra carregar o perfil: ${p.error.message}`)
   if (w.error) throw new Error(`Não deu pra carregar a carteira: ${w.error.message}`)
   if (m.error) throw new Error(`Não deu pra carregar os golpes: ${m.error.message}`)
+  if (n.error) throw new Error(`Não deu pra carregar os negócios: ${n.error.message}`)
+  if (e.error) throw new Error(`Não deu pra carregar os eventos: ${e.error.message}`)
+  const negocios: MeuNegocio[] = (
+    n.data as { negocio_id: string; nivel: number; cofre: number | string; fechado_ate: string | null }[]
+  ).map((r) => ({ negocioId: r.negocio_id, nivel: r.nivel, cofre: Number(r.cofre), fechadoAte: ms(r.fechado_ate) }))
+  const eventos: Evento[] = (
+    e.data as { id: number; tipo: string; dados: Evento['dados']; criado_em: string }[]
+  ).map((r) => ({ id: r.id, tipo: r.tipo, dados: r.dados, criadoEm: ms(r.criado_em)! }))
   const maestria: Record<string, Maestria> = {}
   for (const r of m.data as { golpe_id: string; tentativas: number; sucessos: number }[]) {
     maestria[r.golpe_id] = { tentativas: r.tentativas, sucessos: r.sucessos }
   }
-  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria }
+  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria, negocios, eventos }
 }
 
 const APELIDO_EM_USO = 'Esse apelido já tem dono. Escolhe outro.'

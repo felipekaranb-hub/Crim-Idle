@@ -5,7 +5,6 @@ import { sair } from '../game/conta'
 import {
   ATRIBUTOS,
   DISPOSICAO_MAX,
-  calorAtual,
   disposicaoAtual,
   faixaCalor,
   msAteProximaDisposicao,
@@ -14,6 +13,7 @@ import {
 } from '../game/formulas'
 import { useGame } from '../game/store'
 import type { Atributo } from '../game/types'
+import { useCalor } from '../hooks/useCalor'
 import { useServerNow } from '../hooks/useServerNow'
 import { formatarTempo } from '../lib/format'
 
@@ -23,6 +23,7 @@ export function Perfil() {
   const profile = useGame((s) => s.profile)
   const sessao = useGame((s) => s.sessao)
   const agora = useServerNow()
+  const calor = useCalor(agora)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -43,7 +44,6 @@ export function Perfil() {
   const xpMax = xpProximo(profile.nivel)
   const disp = disposicaoAtual(profile.disposicao, profile.disposicaoEm, agora)
   const proxDisp = msAteProximaDisposicao(profile.disposicao, profile.disposicaoEm, agora)
-  const calor = calorAtual(profile.calor, profile.calorEm, agora)
   const faixa = faixaCalor(calor)
   const podeDistribuir = sessao === 'logado' && profile.pontosLivres > 0
 
