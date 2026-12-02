@@ -6,7 +6,7 @@
 import type { AuthError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { validarApelido } from './formulas'
-import type { Evento, Faccao, Maestria, MeuNegocio, Profile, Wallet } from './types'
+import type { Evento, Faccao, GachaEstado, Maestria, MeuNegocio, MeuPersonagem, Profile, Wallet } from './types'
 
 interface ProfileRow {
   id: string
@@ -29,6 +29,7 @@ interface ProfileRow {
   hospital_ate: string | null
   faccao: Faccao | null
   liquidado_em: string
+  diario_em: string | null
 }
 
 interface WalletRow {
@@ -64,6 +65,7 @@ function toProfile(r: ProfileRow): Profile {
     hospitalAte: ms(r.hospital_ate),
     faccao: r.faccao,
     liquidadoEm: ms(r.liquidado_em)!,
+    diarioEm: r.diario_em,
   }
 }
 
@@ -87,24 +89,51 @@ export interface Jogador {
   maestria: Record<string, Maestria>
   negocios: MeuNegocio[]
   eventos: Evento[]
+  bando: MeuPersonagem[]
+  gacha: GachaEstado
 }
 
 /** Busca perfil, carteira e maestria do jogador logado. */
 export async function carregarJogador(userId: string): Promise<Jogador> {
   const sb = precisaBackend()
-  const [p, w, m, n, e] = await Promise.all([
+  const [p, w, m, n, e, b, g] = await Promise.all([
     sb.from('profiles').select('*').eq('id', userId).single<ProfileRow>(),
     sb.from('wallets').select('suja, limpa, ficha, diamante').eq('user_id', userId).single<WalletRow>(),
     sb.from('golpes_jogador').select('golpe_id, tentativas, sucessos').eq('user_id', userId),
     sb.from('negocios_jogador').select('negocio_id, nivel, cofre, fechado_ate').eq('user_id', userId),
     sb.from('eventos').select('id, tipo, dados, criado_em').eq('user_id', userId).eq('visto', false)
       .order('criado_em', { ascending: false }).limit(50),
+    sb.from('bando_jogador').select('personagem_id, fama, escalado, gerente_de, auto_golpe, auto_cofre').eq('user_id', userId),
+    sb.from('gacha_estado').select('desde_epico, desde_lendario, total').eq('user_id', userId).maybeSingle(),
   ])
   if (p.error) throw new Error(`Não deu pra carregar o perfil: ${p.error.message}`)
   if (w.error) throw new Error(`Não deu pra carregar a carteira: ${w.error.message}`)
   if (m.error) throw new Error(`Não deu pra carregar os golpes: ${m.error.message}`)
   if (n.error) throw new Error(`Não deu pra carregar os negócios: ${n.error.message}`)
   if (e.error) throw new Error(`Não deu pra carregar os eventos: ${e.error.message}`)
+  if (b.error) throw new Error(`Não deu pra carregar o bando: ${b.error.message}`)
+  if (g.error) throw new Error(`Não deu pra carregar o gacha: ${g.error.message}`)
+  const bando: MeuPersonagem[] = (
+    b.data as {
+      personagem_id: string
+      fama: number
+      escalado: boolean
+      gerente_de: string | null
+      auto_golpe: string | null
+      auto_cofre: number | string
+    }[]
+  ).map((r) => ({
+    personagemId: r.personagem_id,
+    fama: r.fama,
+    escalado: r.escalado,
+    gerenteDe: r.gerente_de,
+    autoGolpe: r.auto_golpe,
+    autoCofre: Number(r.auto_cofre),
+  }))
+  const gr = g.data as { desde_epico: number; desde_lendario: number; total: number } | null
+  const gacha: GachaEstado = gr
+    ? { desdeEpico: gr.desde_epico, desdeLendario: gr.desde_lendario, total: gr.total }
+    : { desdeEpico: 0, desdeLendario: 0, total: 0 }
   const negocios: MeuNegocio[] = (
     n.data as { negocio_id: string; nivel: number; cofre: number | string; fechado_ate: string | null }[]
   ).map((r) => ({ negocioId: r.negocio_id, nivel: r.nivel, cofre: Number(r.cofre), fechadoAte: ms(r.fechado_ate) }))
@@ -115,7 +144,7 @@ export async function carregarJogador(userId: string): Promise<Jogador> {
   for (const r of m.data as { golpe_id: string; tentativas: number; sucessos: number }[]) {
     maestria[r.golpe_id] = { tentativas: r.tentativas, sucessos: r.sucessos }
   }
-  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria, negocios, eventos }
+  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria, negocios, eventos, bando, gacha }
 }
 
 const APELIDO_EM_USO = 'Esse apelido já tem dono. Escolhe outro.'

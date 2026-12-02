@@ -5,7 +5,19 @@
  */
 import { carregarJogador, precisaBackend } from './conta'
 import { useGame } from './store'
-import type { Atributo, EtapaGolpe, Golpe, Negocio, ResultadoFuga, ResultadoGolpe } from './types'
+import type {
+  Atributo,
+  EtapaGolpe,
+  Golpe,
+  Habilidade,
+  Negocio,
+  Personagem,
+  Raridade,
+  RaridadeId,
+  ResultadoFuga,
+  ResultadoGolpe,
+  ResultadoTiro,
+} from './types'
 
 const ERROS: Record<string, string> = {
   nao_logado: 'Sessão expirou. Entra de novo.',
@@ -22,6 +34,13 @@ const ERROS: Record<string, string> = {
   sem_pontos: 'Sem pontos livres.',
   negocio_inexistente: 'Esse negócio não existe.',
   sem_grana: 'Grana suja insuficiente.',
+  sem_fichas: 'Fichas insuficientes. Ganhe em golpes ou resgate a diária.',
+  diario_ja_resgatado: 'Já resgatou as fichas de hoje. Volta amanhã.',
+  personagem_nao_tem: 'Você não tem esse personagem.',
+  bando_cheio: 'Bando do golpe cheio (máximo 5).',
+  negocio_nao_tem: 'Você ainda não tem esse negócio.',
+  sem_maestria: 'Precisa de 1 estrela de maestria (10 sucessos) nesse golpe.',
+  lugar_invalido: 'Lugar inválido.',
   atributo_invalido: 'Atributo inválido.',
   quantidade_invalida: 'Quantidade inválida.',
 }
@@ -173,4 +192,61 @@ export async function coletar(): Promise<{ total: number; porNegocio: Record<str
 export async function marcarEventosVistos(): Promise<void> {
   await rpc<null>('marcar_eventos_vistos')
   useGame.getState().setEventos([])
+}
+
+// --- Bando --------------------------------------------------------------------
+
+export async function carregarBandoCatalogo(): Promise<{ personagens: Personagem[]; raridades: Raridade[] }> {
+  const sb = precisaBackend()
+  const [p, r] = await Promise.all([
+    sb.from('personagens').select('*'),
+    sb.from('raridades').select('*').order('ordem'),
+  ])
+  if (p.error) throw new Error(`Não deu pra carregar os personagens: ${p.error.message}`)
+  if (r.error) throw new Error(`Não deu pra carregar as raridades: ${r.error.message}`)
+  const personagens = (
+    p.data as {
+      id: string
+      nome: string
+      raridade: RaridadeId
+      descricao: string
+      atributos: Personagem['atributos']
+      habilidade: Habilidade
+      habilidade_texto: string
+    }[]
+  ).map((x) => ({
+    id: x.id,
+    nome: x.nome,
+    raridade: x.raridade,
+    descricao: x.descricao,
+    atributos: x.atributos,
+    habilidade: x.habilidade,
+    habilidadeTexto: x.habilidade_texto,
+  }))
+  const raridades = (r.data as { id: RaridadeId; ordem: number; nome: string; chance: number | string }[]).map((x) => ({
+    ...x,
+    chance: Number(x.chance),
+  }))
+  return { personagens, raridades }
+}
+
+export async function tirar(qtd: 1 | 10): Promise<ResultadoTiro[]> {
+  const r = await rpc<{ tiros: { personagem: string; raridade: RaridadeId; novo: boolean; fama: number }[] }>('tirar', {
+    p_qtd: qtd,
+  })
+  await recarregar()
+  return r.tiros.map((t) => ({ personagemId: t.personagem, raridade: t.raridade, novo: t.novo, fama: t.fama }))
+}
+
+export type Lugar = 'golpe' | 'gerente' | 'auto' | 'nenhum'
+
+export async function escalar(personagemId: string, lugar: Lugar, alvo?: string): Promise<void> {
+  await rpc<null>('escalar', { p_personagem: personagemId, p_lugar: lugar, p_alvo: alvo ?? null })
+  await recarregar()
+}
+
+export async function resgatarDiario(): Promise<number> {
+  const n = await rpc<number>('resgatar_diario')
+  await recarregar()
+  return n
 }

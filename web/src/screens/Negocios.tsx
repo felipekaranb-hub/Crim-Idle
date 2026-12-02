@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Barra } from '../components/Barra'
 import { Cena } from '../components/Cena'
-import { coletar, subirNegocio } from '../game/acoes'
+import { coletar, escalar, subirNegocio } from '../game/acoes'
 import {
+  ATRIBUTOS,
+  atributoPersonagem,
   capacidadeCofre,
   chanceBatidaPorHora,
   cofreAtual,
@@ -14,28 +16,39 @@ import {
 } from '../game/formulas'
 import { useGame } from '../game/store'
 import type { MeuNegocio, Negocio } from '../game/types'
+import { useAutoTotal, useTaxas } from '../hooks/useBandoDerivado'
 import { useCalor } from '../hooks/useCalor'
 import { useServerNow } from '../hooks/useServerNow'
 import { formatGrana, formatarTempo } from '../lib/format'
 
 const card = 'rounded-xl border border-muro bg-concreto p-4'
 
-function CardNegocio({ negocio, meu, agora, liquidadoEm, suja, nivelJogador, ocupado, onSubir }: {
+function CardNegocio({ negocio, meu, taxa, agora, liquidadoEm, suja, nivelJogador, ocupado, onSubir, onGerente }: {
   negocio: Negocio
   meu?: MeuNegocio
+  /** GS/s com gerente (0 se ainda não tem o negócio). */
+  taxa: number
   agora: number
   liquidadoEm: number
   suja: number
   nivelJogador: number
   ocupado: boolean
   onSubir: (qtd: number) => void
+  onGerente: (personagemId: string | null) => void
 }) {
+  const bando = useGame((s) => s.bando)
+  const personagens = useGame((s) => s.personagens)
+  const gerente = bando.find((b) => b.gerenteDe === negocio.id)
+  const gerenteP = personagens.find((p) => p.id === gerente?.personagemId)
   const nivel = meu?.nivel ?? 0
   const travado = nivelJogador < negocio.nivelMin
   const aberto = meu ? estaAberto(meu, agora) : true
-  const cofre = meu ? cofreAtual(negocio, meu, liquidadoEm, agora) : 0
-  const cap = meu ? capacidadeCofre(negocio, meu.nivel) : 0
-  const porHora = producaoNegocio(negocio.producaoBase, Math.max(1, nivel)) * 3600
+  const cofre = meu ? cofreAtual(meu, taxa, liquidadoEm, agora) : 0
+  const cap = capacidadeCofre(taxa)
+  const porHora = (meu ? taxa : producaoNegocio(negocio.producaoBase, 1)) * 3600
+  const semGerente = producaoNegocio(negocio.producaoBase, Math.max(1, nivel)) * 3600
+  const bonusGerente = meu && gerente ? Math.round((porHora / semGerente - 1) * 100) : 0
+  const nomeAttr = ATRIBUTOS.find((a) => a.key === negocio.gerenteAtributo)?.nome
   const custo1 = custoNegocio(negocio.custoBase, nivel, 1)
   const custo10 = custoNegocio(negocio.custoBase, nivel, 10)
   const max = niveisQueDa(negocio.custoBase, nivel, suja)
@@ -66,7 +79,38 @@ function CardNegocio({ negocio, meu, agora, liquidadoEm, suja, nivelJogador, ocu
       <p className="mt-2 text-xs text-zinc-400">
         {meu ? 'Produz' : 'Nível 1 produz'}{' '}
         <span className="font-semibold text-suja">{formatGrana(porHora)} GS/h</span>
+        {bonusGerente > 0 && <span className="text-zinc-500"> (gerente +{bonusGerente}%)</span>}
       </p>
+
+      {meu && (
+        <label className="mt-2 flex items-center justify-between gap-2 text-xs text-zinc-400">
+          <span>
+            Gerente <span className="text-zinc-600">(usa {nomeAttr})</span>
+          </span>
+          <select
+            value={gerente?.personagemId ?? ''}
+            disabled={ocupado}
+            onChange={(e) => onGerente(e.target.value || null)}
+            className="max-w-[60%] rounded-md border border-muro bg-asfalto px-2 py-1 text-zinc-200"
+            aria-label={`Gerente do ${negocio.nome}`}
+          >
+            <option value="">Sem gerente</option>
+            {bando.map((b) => {
+              const p = personagens.find((x) => x.id === b.personagemId)
+              if (!p) return null
+              const onde = b.escalado ? ' · no golpe' : b.gerenteDe && b.gerenteDe !== negocio.id ? ' · gerente' : b.autoGolpe ? ' · auto' : ''
+              return (
+                <option key={b.personagemId} value={b.personagemId}>
+                  {p.nome} ({nomeAttr} {atributoPersonagem(p.atributos[negocio.gerenteAtributo], b.fama)}){onde}
+                </option>
+              )
+            })}
+          </select>
+        </label>
+      )}
+      {gerenteP && gerenteP.habilidade.tipo.startsWith('gerente_') && (
+        <p className="mt-1 text-xs text-ficha">{gerenteP.habilidadeTexto}</p>
+      )}
 
       {meu && (
         <div className="mt-3">
@@ -117,6 +161,8 @@ export function Negocios() {
   const sessao = useGame((s) => s.sessao)
   const agora = useServerNow()
   const calor = useCalor(agora)
+  const taxas = useTaxas()
+  const autoTotal = useAutoTotal(agora)
   const [ocupado, setOcupado] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
 
@@ -131,14 +177,9 @@ export function Negocios() {
   }
 
   const faixa = faixaCalor(calor)
-  const total = meus.reduce((s, m) => {
-    const n = catalogo.find((c) => c.id === m.negocioId)
-    return n ? s + cofreAtual(n, m, profile.liquidadoEm, agora) : s
-  }, 0)
-  const porHora = meus.reduce((s, m) => {
-    const n = catalogo.find((c) => c.id === m.negocioId)
-    return n && estaAberto(m, agora) ? s + producaoNegocio(n.producaoBase, m.nivel) * 3600 : s
-  }, 0)
+  const total =
+    meus.reduce((s, m) => s + cofreAtual(m, taxas[m.negocioId] ?? 0, profile.liquidadoEm, agora), 0) + autoTotal
+  const porHora = meus.reduce((s, m) => (estaAberto(m, agora) ? s + (taxas[m.negocioId] ?? 0) * 3600 : s), 0)
 
   async function executar(acao: () => Promise<string>) {
     setOcupado(true)
@@ -170,7 +211,10 @@ export function Negocios() {
         <div>
           <p className="text-xs uppercase tracking-wide text-zinc-500">Nos cofres</p>
           <p className="text-2xl font-black tabular-nums text-suja">{formatGrana(total)}</p>
-          <p className="text-xs text-zinc-500">{formatGrana(porHora)} GS/h · cofre guarda 8 h</p>
+          <p className="text-xs text-zinc-500">
+            {formatGrana(porHora)} GS/h · cofre guarda 8 h
+            {autoTotal >= 1 && ` · auto-golpes ${formatGrana(autoTotal)}`}
+          </p>
         </div>
         <button
           type="button"
@@ -201,6 +245,7 @@ export function Negocios() {
           key={n.id}
           negocio={n}
           meu={meus.find((m) => m.negocioId === n.id)}
+          taxa={taxas[n.id] ?? 0}
           agora={agora}
           liquidadoEm={profile.liquidadoEm}
           suja={wallet.suja}
@@ -210,6 +255,14 @@ export function Negocios() {
             executar(async () => {
               const r = await subirNegocio(n.id, qtd)
               return `${n.nome} no nível ${r.nivel} (−${formatGrana(r.custo)} GS)`
+            })
+          }
+          onGerente={(pid) =>
+            executar(async () => {
+              const atual = useGame.getState().bando.find((b) => b.gerenteDe === n.id)
+              if (pid) await escalar(pid, 'gerente', n.id)
+              else if (atual) await escalar(atual.personagemId, 'nenhum')
+              return pid ? `Novo gerente no ${n.nome}` : `${n.nome} sem gerente`
             })
           }
         />

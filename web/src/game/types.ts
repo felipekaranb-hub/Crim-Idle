@@ -33,6 +33,8 @@ export interface Profile {
   faccao: Faccao | null
   /** Até quando o servidor já calculou produção, calor e batidas. */
   liquidadoEm: number
+  /** Último dia (aaaa-mm-dd, Brasília) em que resgatou a ficha diária. */
+  diarioEm: string | null
 }
 
 export interface EtapaGolpe {
@@ -111,6 +113,65 @@ export interface Evento {
   tipo: 'batida' | string
   dados: { negocio?: string; confiscado?: number; ate?: string }
   criadoEm: number
+}
+
+export type RaridadeId = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario'
+
+export interface Raridade {
+  id: RaridadeId
+  ordem: number
+  nome: string
+  chance: number
+}
+
+export interface Habilidade {
+  tipo:
+    | 'chance_golpe'
+    | 'drop_ficha'
+    | 'recompensa_golpe'
+    | 'fuga_vantagem'
+    | 'cadeia_reducao'
+    | 'gerente_producao'
+    | 'gerente_calor'
+    | 'pvp_bonde'
+  tiers?: number[]
+  golpe?: string
+  negocio?: string
+  valor?: number
+}
+
+/** Espelho de `public.personagens`. */
+export interface Personagem {
+  id: string
+  nome: string
+  raridade: RaridadeId
+  descricao: string
+  atributos: Partial<Atributos>
+  habilidade: Habilidade
+  habilidadeTexto: string
+}
+
+/** Espelho de `public.bando_jogador`. */
+export interface MeuPersonagem {
+  personagemId: string
+  fama: number
+  escalado: boolean
+  gerenteDe: string | null
+  autoGolpe: string | null
+  autoCofre: number
+}
+
+export interface GachaEstado {
+  desdeEpico: number
+  desdeLendario: number
+  total: number
+}
+
+export interface ResultadoTiro {
+  personagemId: string
+  raridade: RaridadeId
+  novo: boolean
+  fama: number
 }
 
 /**

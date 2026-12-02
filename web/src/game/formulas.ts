@@ -3,7 +3,17 @@
  * Servem apenas para EXIBIÇÃO. Quem decide é o servidor; quando houver
  * espelho em SQL, o nome da função fica indicado ao lado.
  */
-import type { Atributo, Golpe, MeuNegocio, Negocio, Profile } from './types'
+import type {
+  Atributo,
+  Atributos,
+  Golpe,
+  Habilidade,
+  MeuNegocio,
+  MeuPersonagem,
+  Negocio,
+  Personagem,
+  Profile,
+} from './types'
 
 // --- Apelido -----------------------------------------------------------------
 
@@ -64,15 +74,13 @@ export function msAteProximaDisposicao(gravada: number, gravadaEm: number, agora
 
 // --- Calor (SQL: public.calor_atual, public.fator_calor) ----------------------
 
-/** Calor por hora: cai 5 e cada negócio aberto esquenta 0,5 (SQL: public.calor_taxa). */
-export function calorTaxa(negociosAbertos: number): number {
-  return 0.5 * negociosAbertos - 5
-}
-
-/** Calor agora, a partir do valor gravado (entre 0 e 100). */
-export function calorAtual(gravado: number, gravadoEm: number, agora: number, negociosAbertos = 0): number {
+/**
+ * Calor agora, a partir do valor gravado (entre 0 e 100). Cai 5/h; `aquecimento`
+ * é o que negócios e auto-golpes somam por hora (ver hooks/useCalor).
+ */
+export function calorAtual(gravado: number, gravadoEm: number, agora: number, aquecimento = 0): number {
   const horas = Math.max(0, agora - gravadoEm) / 3_600_000
-  return Math.min(100, Math.max(0, gravado + calorTaxa(negociosAbertos) * horas))
+  return Math.min(100, Math.max(0, gravado + (aquecimento - 5) * horas))
 }
 
 /** Quente (70+): dificuldade +10%. Operação policial (90+): +25%. */
@@ -108,22 +116,40 @@ export function chanceEtapa(poder: number, dificuldade: number): number {
   return Math.min(0.95, Math.max(0.1, 0.5 + ((poder - dificuldade) / dificuldade) * 0.5))
 }
 
+/** Bônus das habilidades do bando escalado num golpe (SQL: fazer_golpe). */
+export function bonusHabilidades(habs: Habilidade[], golpe: Golpe) {
+  let chance = 0
+  let mult = 1
+  let vantagemFuga = false
+  let cadeia = 1
+  for (const h of habs) {
+    if (h.tipo === 'chance_golpe' && h.tiers?.includes(golpe.tier)) chance += h.valor ?? 0
+    if (h.tipo === 'recompensa_golpe' && h.golpe === golpe.id) mult *= h.valor ?? 1
+    if (h.tipo === 'fuga_vantagem') vantagemFuga = true
+    if (h.tipo === 'cadeia_reducao') cadeia *= 1 - (h.valor ?? 0)
+  }
+  return { chance, mult, vantagemFuga, cadeia }
+}
+
 /** Chance de completar todas as etapas (o servidor rola uma por uma). */
-export function chanceGolpe(profile: Profile, golpe: Golpe, calor: number): number {
+export function chanceGolpe(attrs: Atributos, golpe: Golpe, calor: number, habs: Habilidade[] = []): number {
   const fator = fatorCalor(calor)
+  const b = bonusHabilidades(habs, golpe)
   return golpe.etapas.reduce((acc, e) => {
-    const poder = e.atributos.reduce((s, a) => s + profile.atributos[a], 0)
-    return acc * chanceEtapa(poder, e.dificuldade * fator)
+    const poder = e.atributos.reduce((s, a) => s + attrs[a], 0)
+    let c = Math.min(0.95, chanceEtapa(poder, e.dificuldade * fator) + b.chance)
+    if (b.vantagemFuga && e.nome === 'Fuga') c = 1 - (1 - c) ** 2
+    return acc * c
   }, 1)
 }
 
-/** O que falta para liberar o golpe (vazio = liberado). */
-export function faltaParaGolpe(profile: Profile, golpe: Golpe): string[] {
+/** O que falta para liberar o golpe (vazio = liberado). Atributos já com o bando. */
+export function faltaParaGolpe(nivel: number, attrs: Atributos, golpe: Golpe): string[] {
   const falta: string[] = []
-  if (profile.nivel < golpe.nivelMin) falta.push(`Nível ${golpe.nivelMin}`)
+  if (nivel < golpe.nivelMin) falta.push(`Nível ${golpe.nivelMin}`)
   for (const a of ATRIBUTOS) {
     const min = golpe.requisitos[a.key]
-    if (min !== undefined && profile.atributos[a.key] < min) falta.push(`${a.nome} ${min}`)
+    if (min !== undefined && attrs[a.key] < min) falta.push(`${a.nome} ${min}`)
   }
   return falta
 }
@@ -165,18 +191,95 @@ export function producaoNegocio(base: number, nivel: number, marcos = 0, atribut
 /** O cofre guarda até 8 h de produção. */
 export const COFRE_HORAS = 8
 
-export function capacidadeCofre(negocio: Negocio, nivel: number): number {
-  return producaoNegocio(negocio.producaoBase, nivel) * 3600 * COFRE_HORAS
+/** Cofre cheio para uma taxa (GS/s). */
+export function capacidadeCofre(taxa: number): number {
+  return taxa * 3600 * COFRE_HORAS
 }
 
 export function estaAberto(meu: MeuNegocio, agora: number): boolean {
   return meu.fechadoAte === null || meu.fechadoAte <= agora
 }
 
-/** Cofre agora, só para exibir (o servidor recalcula ao coletar). */
-export function cofreAtual(negocio: Negocio, meu: MeuNegocio, liquidadoEm: number, agora: number): number {
+/** Cofre agora, só para exibir (o servidor recalcula ao coletar). `taxa` em GS/s. */
+export function cofreAtual(meu: MeuNegocio, taxa: number, liquidadoEm: number, agora: number): number {
   const desde = Math.max(liquidadoEm, meu.fechadoAte ?? liquidadoEm)
   const segundos = Math.max(0, agora - desde) / 1000
-  const cap = capacidadeCofre(negocio, meu.nivel)
-  return Math.min(cap, meu.cofre + producaoNegocio(negocio.producaoBase, meu.nivel) * segundos)
+  return Math.min(capacidadeCofre(taxa), meu.cofre + taxa * segundos)
 }
+
+// --- Bando (SQL: estrelas_fama, atributo_personagem, atributos_totais, taxa_negocio, taxa_auto) --
+
+/** Fama (duplicatas) → estrelas: 0 → 1★, 1 → 2★, 3 → 3★, 6 → 4★, 10 → 5★. */
+export function estrelasFama(fama: number): number {
+  if (fama >= 10) return 5
+  if (fama >= 6) return 4
+  if (fama >= 3) return 3
+  if (fama >= 1) return 2
+  return 1
+}
+
+/** Próximo marco de fama (ou null no 5★). */
+export function proximaFama(fama: number): number | null {
+  return [1, 3, 6, 10].find((x) => x > fama) ?? null
+}
+
+/** Cada estrela acima da primeira soma +25% (5★ = dobro). */
+export function atributoPersonagem(base: number | undefined, fama: number): number {
+  return Math.round((base ?? 0) * (1 + 0.25 * (estrelasFama(fama) - 1)))
+}
+
+export function atributosDe(p: Personagem, fama: number): Atributos {
+  return Object.fromEntries(ATRIBUTOS.map((a) => [a.key, atributoPersonagem(p.atributos[a.key], fama)])) as Atributos
+}
+
+export const BANDO_MAX = 5
+
+/** Atributos do jogador + bando escalado no golpe. */
+export function atributosTotais(profile: Profile, bando: MeuPersonagem[], catalogo: Personagem[]): Atributos {
+  const total = { ...profile.atributos }
+  for (const m of bando) {
+    if (!m.escalado) continue
+    const p = catalogo.find((c) => c.id === m.personagemId)
+    if (!p) continue
+    for (const a of ATRIBUTOS) total[a.key] += atributoPersonagem(p.atributos[a.key], m.fama)
+  }
+  return total
+}
+
+export function habilidadesEscaladas(bando: MeuPersonagem[], catalogo: Personagem[]): Habilidade[] {
+  return bando
+    .filter((m) => m.escalado)
+    .map((m) => catalogo.find((c) => c.id === m.personagemId)?.habilidade)
+    .filter((h): h is Habilidade => !!h)
+}
+
+/** GS/s de um negócio com o gerente (atributo/100 + habilidade). */
+export function taxaNegocio(negocio: Negocio, nivel: number, gerente?: { p: Personagem; fama: number }): number {
+  const attr = gerente ? atributoPersonagem(gerente.p.atributos[negocio.gerenteAtributo], gerente.fama) : 0
+  const h = gerente?.p.habilidade
+  const hab = h?.tipo === 'gerente_producao' && h.negocio === negocio.id ? (h.valor ?? 0) : 0
+  return producaoNegocio(negocio.producaoBase, nivel, 0, attr) * (1 + hab)
+}
+
+/** Calor/h de um negócio aberto: 0,5, menos a habilidade do gerente. */
+export function calorNegocio(gerente?: Personagem): number {
+  const h = gerente?.habilidade
+  return 0.5 * (1 - (h?.tipo === 'gerente_calor' ? (h.valor ?? 0) : 0))
+}
+
+/** Auto-golpe: 1 golpe a cada disposição × 3 min, 50% da grana média, sem ficha e sem XP. */
+export function taxaAuto(golpe: Golpe, attrsJogador: Atributos, membro: Atributos): number {
+  const chance = golpe.etapas.reduce((acc, e) => {
+    const poder = e.atributos.reduce((s, a) => s + attrsJogador[a] + membro[a], 0)
+    return acc * chanceEtapa(poder, e.dificuldade)
+  }, 1)
+  return (0.5 * ((golpe.recompensaMin + golpe.recompensaMax) / 2) * chance) / (golpe.disposicao * 180)
+}
+
+export const MAESTRIA_AUTO = 10
+
+/** Pity do gacha (SQL: tirar). */
+export const PITY_EPICO = 40
+export const PITY_LENDARIO = 120
+export const PITY_SUAVE = 90
+

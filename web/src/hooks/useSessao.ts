@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { carregarGolpes, carregarNegocios, sincronizar } from '../game/acoes'
+import { carregarBandoCatalogo, carregarGolpes, carregarNegocios, sincronizar } from '../game/acoes'
 import { carregarJogador } from '../game/conta'
 import { serverNow, syncServerTime } from '../game/serverTime'
 import { useGame } from '../game/store'
@@ -26,6 +26,7 @@ function perfilDev(): Profile {
     hospitalAte: null,
     faccao: null,
     liquidadoEm: agora,
+    diarioEm: null,
   }
 }
 
@@ -58,13 +59,18 @@ export function useSessao() {
         const precisaCatalogo = useGame.getState().negocios.length === 0
         const [jogador, catalogos] = await Promise.all([
           carregarJogador(id),
-          precisaCatalogo ? Promise.all([carregarGolpes(), carregarNegocios()]) : Promise.resolve(null),
+          precisaCatalogo
+            ? Promise.all([carregarGolpes(), carregarNegocios(), carregarBandoCatalogo()])
+            : Promise.resolve(null),
         ])
         if (!ativo || userId !== id) return
-        if (catalogos) setCatalogos(catalogos[0], catalogos[1])
+        if (catalogos) setCatalogos({ golpes: catalogos[0], negocios: catalogos[1], ...catalogos[2] })
         hydrate(jogador.profile, jogador.wallet, jogador)
         const longe = saiuEm !== null && Date.now() - saiuEm > 5 * 60_000
-        const temAlgo = jogador.eventos.length > 0 || jogador.negocios.some((n) => n.cofre >= 1)
+        const temAlgo =
+          jogador.eventos.length > 0 ||
+          jogador.negocios.some((n) => n.cofre >= 1) ||
+          jogador.bando.some((b) => b.autoCofre >= 1)
         if ((primeiraCarga || longe) && temAlgo) useGame.getState().setResumo(true)
         primeiraCarga = false
         saiuEm = null

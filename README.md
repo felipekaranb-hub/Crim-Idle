@@ -54,7 +54,7 @@ docker rm -f crim-test
 | M0 | Fundação: login, perfil, moedas, relógio do servidor, shell mobile | Pronto |
 | M1 | Nível, XP, atributos, disposição, golpes 1–6, cadeia | Pronto (em teste) |
 | M2 | Gatonet, Desmanche, Banca; cofre, offline, calor, batida | Pronto (em teste) |
-| M3 | Gacha de Bando, gerentes, maestria, auto-golpe | — |
+| M3 | Gacha de Bando, gerentes, maestria, auto-golpe | Pronto (em teste) |
 | M4 | Espaços públicos, PvP solo e de bonde, gangues, chat | — |
 | M5 | Lavagem, reformas, todos os negócios, outros gachas | — |
 | M6 | Pagamentos, VIP, diamantes, voto TopIdle, beta fechado | — |

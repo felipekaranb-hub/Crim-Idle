@@ -63,3 +63,30 @@ Refazer a simulação quando o bando (M3) passar a somar atributos.
 - "Enquanto você tava fora...": aparece ao abrir o app (ou voltar depois de 5 min) quando há algo nos cofres ou batida não vista. Coletar zera os cofres e marca os eventos como vistos.
 - Cenas AFK provisórias em CSS/emoji (`components/Cena.tsx`), com velocidade que cresce com o nível e estados fechado e cofre cheio. A arte em Rive substitui depois.
 - Ficam para depois: reabrir com advogado/arrego, bônus de anúncio, VIP do cofre.
+
+## Bando (M3, implementado)
+
+- 16 personagens em `public.personagens` (5 comuns, 4 incomuns, 3 raros, 2 épicos, 2 lendários). Atributos base: 6 / 10 / 16 / 24 / 34 pontos por raridade. Habilidade estruturada (`habilidade` jsonb) e texto para a tela.
+- Gacha `tirar(1|10)`, só com fichas:
+  - taxas da tabela `public.raridades`: 60 / 27 / 10 / 2,5 / 0,5%;
+  - épico ou melhor garantido no 40º tiro sem; lendário garantido no 120º, com +5 pontos por tiro a partir do 90º;
+  - tiro ×10 garante raro ou melhor;
+  - duplicata vira fama: 0/1/3/6/10 = 1★ a 5★, cada estrela +25% de atributos.
+- Simulação de 20.000 tiros com sorteio real:
+
+  | Raridade | Publicado | Obtido (com pity e garantia do ×10) |
+  | --- | --- | --- |
+  | Comum | 60% | 57,4% |
+  | Incomum | 27% | 25,5% |
+  | Raro | 10% | 12,1% |
+  | Épico | 2,5% | 3,6% |
+  | Lendário | 0,5% | 1,3% (1 a cada ~75 tiros; maior espera 101) |
+
+  Épico ou melhor sai a cada ~20 tiros, nunca mais de 40. A tela publica as taxas base, o pity e essas médias.
+- Fichas (nunca compráveis): 10 de boas-vindas (contas antigas também), 2 por dia em `resgatar_diario()` (dia de Brasília) e 3% por golpe completo. Um jogador ativo faz ~4 por dia: épico ou melhor a cada ~5 dias, lendário a cada ~3 semanas.
+- `escalar(personagem, lugar, alvo)`: cada personagem fica num lugar só.
+  - **Golpe** (até 5): atributos somam com os do jogador, nos requisitos e no poder; habilidades valem no golpe.
+  - **Gerente**: produção × (1 + atributo/100), mais a habilidade de gerente.
+  - **Auto-golpe**: pede 1★ de maestria no golpe. Rende 50% da grana média × chance (jogador + membro), 1 golpe a cada disposição × 3 min, sem ficha e sem XP, com teto de 8 h. Esquenta metade do calor do golpe.
+- Habilidades ativas hoje: +chance por tier, +drop de ficha, recompensa em dobro num golpe, fuga com segunda chance, cadeia −50%, gerente +% num negócio, gerente que esfria o negócio pela metade. `pvp_bonde` espera o M4.
+- Inflação: gerentes multiplicam a produção por ~1,1 a ~1,6 e o auto-golpe rende dezenas de GS/h. A grana suja ainda só tem destino nos negócios; a lavagem vem em seguida.

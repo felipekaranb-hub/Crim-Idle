@@ -5,18 +5,14 @@ import { useGame } from './game/store'
 import type { Tab } from './game/types'
 import { useSessao } from './hooks/useSessao'
 import { EnquantoFora } from './components/EnquantoFora'
+import { Bando } from './screens/Bando'
 import { Golpes } from './screens/Golpes'
 import { Negocios } from './screens/Negocios'
 import { Login } from './screens/Login'
 import { Perfil } from './screens/Perfil'
 import { Placeholder } from './screens/Placeholder'
 
-const screens: Record<Exclude<Tab, 'golpes' | 'perfil' | 'negocios'>, { title: string; milestone: string; description: string }> = {
-  bando: {
-    title: 'Bando',
-    milestone: 'M3',
-    description: 'Gacha de bando com fichas, gerentes e escalação para golpes.',
-  },
+const screens: Record<Exclude<Tab, 'golpes' | 'perfil' | 'negocios' | 'bando'>, { title: string; milestone: string; description: string }> = {
   gangue: {
     title: 'Gangue',
     milestone: 'M4',
@@ -85,6 +81,8 @@ export default function App() {
           <Golpes />
         ) : tab === 'negocios' ? (
           <Negocios />
+        ) : tab === 'bando' ? (
+          <Bando />
         ) : (
           <Placeholder {...screens[tab]} />
         )}

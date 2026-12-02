@@ -3,6 +3,7 @@ import { Barra } from '../components/Barra'
 import { fazerGolpe, tentarFuga } from '../game/acoes'
 import {
   ATRIBUTOS,
+  BANDO_MAX,
   DISPOSICAO_MAX,
   MARCOS_MAESTRIA,
   chanceFuga,
@@ -13,7 +14,8 @@ import {
   faltaParaGolpe,
 } from '../game/formulas'
 import { useGame } from '../game/store'
-import type { Golpe, Profile, ResultadoFuga, ResultadoGolpe } from '../game/types'
+import type { Atributos, Golpe, Habilidade, Profile, ResultadoFuga, ResultadoGolpe } from '../game/types'
+import { useAtributosTotais } from '../hooks/useBandoDerivado'
 import { useCalor } from '../hooks/useCalor'
 import { useServerNow } from '../hooks/useServerNow'
 import { formatarChance, formatFaixa, formatGrana, formatarTempo } from '../lib/format'
@@ -101,9 +103,11 @@ function Resultado({ r, golpe, onFechar }: { r: ResultadoGolpe; golpe?: Golpe; o
   )
 }
 
-function CardGolpe({ golpe, profile, disp, calor, agora, ocupado, onFazer }: {
+function CardGolpe({ golpe, profile, attrs, habs, disp, calor, agora, ocupado, onFazer }: {
   golpe: Golpe
   profile: Profile
+  attrs: Atributos
+  habs: Habilidade[]
   disp: number
   calor: number
   agora: number
@@ -111,11 +115,11 @@ function CardGolpe({ golpe, profile, disp, calor, agora, ocupado, onFazer }: {
   onFazer: () => void
 }) {
   const m = useGame((s) => s.maestria[golpe.id])
-  const falta = faltaParaGolpe(profile, golpe)
+  const falta = faltaParaGolpe(profile.nivel, attrs, golpe)
   const liberado = falta.length === 0
   const preso = (profile.presoAte ?? 0) > agora
   const semDisp = disp < golpe.disposicao
-  const chance = chanceGolpe(profile, golpe, calor)
+  const chance = chanceGolpe(attrs, golpe, calor, habs)
   const sucessos = m?.sucessos ?? 0
   const est = estrelas(sucessos)
   const proximo = MARCOS_MAESTRIA.find((x) => x > sucessos)
@@ -173,7 +177,7 @@ function CardGolpe({ golpe, profile, disp, calor, agora, ocupado, onFazer }: {
           </span>
         )}
         {Object.entries(golpe.requisitos).map(([k, v]) => {
-          const ok = profile.atributos[k as keyof Profile['atributos']] >= (v ?? 0)
+          const ok = attrs[k as keyof Atributos] >= (v ?? 0)
           return (
             <span key={k} className={`rounded px-1.5 py-0.5 ${ok ? 'bg-muro text-zinc-300' : 'bg-sirene/20 text-sirene'}`}>
               {nomeAtributo[k]} {v}
@@ -206,6 +210,9 @@ function CardGolpe({ golpe, profile, disp, calor, agora, ocupado, onFazer }: {
 export function Golpes() {
   const profile = useGame((s) => s.profile)
   const golpes = useGame((s) => s.golpes)
+  const bando = useGame((s) => s.bando)
+  const setTab = useGame((s) => s.setTab)
+  const { attrs, habs } = useAtributosTotais()
   const sessao = useGame((s) => s.sessao)
   const agora = useServerNow()
   const calor = useCalor(agora)
@@ -266,6 +273,21 @@ export function Golpes() {
         <Barra valor={disp} max={DISPOSICAO_MAX} cor="bg-ficha" rotulo="Disposição" />
       </div>
 
+      <button
+        type="button"
+        onClick={() => setTab('bando')}
+        className="flex items-center justify-between rounded-lg border border-muro bg-concreto px-3 py-2 text-left text-xs text-zinc-400"
+      >
+        <span>
+          Bando no golpe:{' '}
+          <span className="font-semibold text-zinc-200">
+            {bando.filter((b) => b.escalado).length}/{BANDO_MAX}
+          </span>{' '}
+          (atributos somam com os seus)
+        </span>
+        <span className="text-suja">Escalar ›</span>
+      </button>
+
       {erro && (
         <p role="alert" className="rounded-lg border border-sirene/40 bg-sirene/10 p-3 text-sm text-sirene">
           {erro}
@@ -298,6 +320,8 @@ export function Golpes() {
           key={g.id}
           golpe={g}
           profile={profile}
+          attrs={attrs ?? profile.atributos}
+          habs={habs}
           disp={disp}
           calor={calor}
           agora={agora}

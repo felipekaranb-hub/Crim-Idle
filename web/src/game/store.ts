@@ -1,5 +1,19 @@
 import { create } from 'zustand'
-import type { Evento, Golpe, Maestria, MeuNegocio, Negocio, Profile, Sessao, Tab, Wallet } from './types'
+import type {
+  Evento,
+  GachaEstado,
+  Golpe,
+  Maestria,
+  MeuNegocio,
+  MeuPersonagem,
+  Negocio,
+  Personagem,
+  Profile,
+  Raridade,
+  Sessao,
+  Tab,
+  Wallet,
+} from './types'
 import type { Jogador } from './conta'
 
 interface GameState {
@@ -13,19 +27,27 @@ interface GameState {
   meusNegocios: MeuNegocio[]
   /** Eventos ainda não vistos (batidas enquanto estava fora). */
   eventos: Evento[]
+  bando: MeuPersonagem[]
+  gacha: GachaEstado
   /** Catálogos vindos do banco. */
   golpes: Golpe[]
   negocios: Negocio[]
+  personagens: Personagem[]
+  raridades: Raridade[]
   setTab: (tab: Tab) => void
   setSessao: (sessao: Sessao) => void
   setErro: (erro: string | null) => void
-  setCatalogos: (golpes: Golpe[], negocios: Negocio[]) => void
+  setCatalogos: (c: { golpes: Golpe[]; negocios: Negocio[]; personagens: Personagem[]; raridades: Raridade[] }) => void
   setEventos: (eventos: Evento[]) => void
   /** Mostrar "Enquanto você tava fora..." */
   resumo: boolean
   setResumo: (resumo: boolean) => void
   /** Estado vem sempre do servidor; o cliente só substitui o que recebeu. */
-  hydrate: (profile: Profile, wallet: Wallet, extras?: Partial<Pick<Jogador, 'maestria' | 'negocios' | 'eventos'>>) => void
+  hydrate: (
+    profile: Profile,
+    wallet: Wallet,
+    extras?: Partial<Pick<Jogador, 'maestria' | 'negocios' | 'eventos' | 'bando' | 'gacha'>>,
+  ) => void
   /** Limpa tudo ao sair. */
   reset: () => void
 }
@@ -41,12 +63,16 @@ export const useGame = create<GameState>((set) => ({
   maestria: {},
   meusNegocios: [],
   eventos: [],
+  bando: [],
+  gacha: { desdeEpico: 0, desdeLendario: 0, total: 0 },
   golpes: [],
   negocios: [],
+  personagens: [],
+  raridades: [],
   setTab: (tab) => set({ tab }),
   setSessao: (sessao) => set({ sessao }),
   setErro: (erro) => set({ erro }),
-  setCatalogos: (golpes, negocios) => set({ golpes, negocios }),
+  setCatalogos: (c) => set(c),
   setEventos: (eventos) => set({ eventos }),
   resumo: false,
   setResumo: (resumo) => set({ resumo }),
@@ -57,8 +83,10 @@ export const useGame = create<GameState>((set) => ({
       maestria: extras?.maestria ?? s.maestria,
       meusNegocios: extras?.negocios ?? s.meusNegocios,
       eventos: extras?.eventos ?? s.eventos,
+      bando: extras?.bando ?? s.bando,
+      gacha: extras?.gacha ?? s.gacha,
       erro: null,
     })),
   reset: () =>
-    set({ tab: 'golpes', profile: null, wallet: emptyWallet, maestria: {}, meusNegocios: [], eventos: [], erro: null, resumo: false }),
+    set({ tab: 'golpes', profile: null, wallet: emptyWallet, maestria: {}, meusNegocios: [], eventos: [], bando: [], erro: null, resumo: false }),
 }))

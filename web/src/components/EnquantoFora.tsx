@@ -4,6 +4,7 @@ import { cofreAtual } from '../game/formulas'
 import { useGame } from '../game/store'
 import { formatGrana, formatarTempo } from '../lib/format'
 import { serverNow } from '../game/serverTime'
+import { useAutoTotal, useTaxas } from '../hooks/useBandoDerivado'
 
 /**
  * Tela "Enquanto você tava fora...": o que os negócios juntaram e as batidas
@@ -14,17 +15,20 @@ export function EnquantoFora({ onFechar }: { onFechar: () => void }) {
   const catalogo = useGame((s) => s.negocios)
   const meus = useGame((s) => s.meusNegocios)
   const eventos = useGame((s) => s.eventos)
+  const taxas = useTaxas()
+  const autoTotal = useAutoTotal(serverNow())
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   if (!profile) return null
 
   const agora = serverNow()
-  const linhas = meus
-    .map((m) => {
-      const n = catalogo.find((c) => c.id === m.negocioId)
-      return n ? { nome: n.nome, valor: cofreAtual(n, m, profile.liquidadoEm, agora) } : null
-    })
-    .filter((l): l is { nome: string; valor: number } => l !== null && l.valor >= 1)
+  const linhas = [
+    ...meus.map((m) => ({
+      nome: catalogo.find((c) => c.id === m.negocioId)?.nome ?? m.negocioId,
+      valor: cofreAtual(m, taxas[m.negocioId] ?? 0, profile.liquidadoEm, agora),
+    })),
+    { nome: 'Auto-golpes do bando', valor: autoTotal },
+  ].filter((l) => l.valor >= 1)
   const total = linhas.reduce((s, l) => s + l.valor, 0)
   const batidas = eventos.filter((e) => e.tipo === 'batida')
   const nomeDe = (id?: string) => catalogo.find((c) => c.id === id)?.nome ?? id

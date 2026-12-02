@@ -71,7 +71,7 @@ select pg_temp.assert((select (j->>'xp')::int from r) = 10, 'ganha 10 XP');
 select pg_temp.assert((select (j->>'ficha')::int from r) = 1, 'drop de ficha quando o sorteio deixa');
 select pg_temp.assert((select (j->'etapas'->0->>'chance')::numeric from r) = 0.833, 'chance com Malícia 5 contra D 3 = 83,3%');
 select pg_temp.assert((select suja from wallets where user_id = auth.uid()) = 120, 'carteira 100 + 20');
-select pg_temp.assert((select ficha from wallets where user_id = auth.uid()) = 1, 'ficha na carteira');
+select pg_temp.assert((select ficha from wallets where user_id = auth.uid()) = 11, 'ficha na carteira (10 de boas-vindas + 1)');
 select pg_temp.assert((select count(*) from ledger where user_id = auth.uid() and motivo in ('golpe', 'drop_golpe')) = 2,
   'grana e ficha registradas no ledger');
 select pg_temp.assert((select xp from profiles where id = auth.uid()) = 10, 'XP gravado');
