@@ -1,7 +1,7 @@
 # Crim Idle — regras do projeto
 
 Idle de navegador de crime brasileiro (paródia). Design completo no GDD:
-https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy — resumo em `docs/design.md`.
+`docs/GDD.md` (online: https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy) — resumo em `docs/design.md`.
 
 ## Regras que não se quebram
 
