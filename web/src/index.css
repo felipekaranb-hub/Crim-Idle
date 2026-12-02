@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-asfalto: #0b0b0f;
+  --color-concreto: #17171d;
+  --color-muro: #24242c;
+  --color-suja: #8bd17c;
+  --color-limpa: #7cc4f2;
+  --color-ficha: #f2c14e;
+  --color-diamante: #c58cf2;
+  --color-sirene: #ef4b4b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-asfalto text-zinc-100 antialiased;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
