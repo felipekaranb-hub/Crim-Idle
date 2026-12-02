@@ -1,0 +1,48 @@
+name: Publicar no GitHub Pages
+
+# Build do web/ publicado em https://felipekaranb-hub.github.io/Crim-Idle/
+# A chave abaixo é a "publishable" do Supabase: feita para ficar no navegador.
+# Quem protege os dados é a RLS do banco, não o sigilo dessa chave.
+on:
+  push:
+    # main + branches de marco em teste (o último push publicado vence)
+    branches: [main, m0-auth, m1-golpes]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build
+        working-directory: web
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_SUPABASE_URL: https://jifxsviiwgxtsbckvrew.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_I_RFtBLvUfZttmwZxyPX8w_oHlwxpsg
+        run: |
+          npm ci
+          npm run build
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
+      - name: Publicar na branch gh-pages
+        working-directory: web/dist
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Publica ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
