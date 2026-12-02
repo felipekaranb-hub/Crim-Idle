@@ -1,6 +1,6 @@
 # Resumo do design
 
-Fonte da verdade: GDD em https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy
+Fonte da verdade: [`GDD.md`](GDD.md) (versão online: https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy)
 
 ## Moedas
 
