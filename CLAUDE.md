@@ -25,3 +25,4 @@ Idle de navegador de crime brasileiro (paródia). Design completo no GDD:
 - Migrations numeradas em `supabase/migrations/NNNN_descricao.sql`, nunca editar uma já aplicada.
 - Fórmulas de balanceamento ficam centralizadas (uma fonte só) e espelham o GDD.
 - Antes de commitar: `cd web && npm run build && npm run lint`.
+- Mudou o banco? Cubra a regra em `supabase/tests/` (o CI aplica `bootstrap.sql`, todas as migrations e os testes).

@@ -30,6 +30,19 @@ Sem `.env.local` o app abre em modo dev, sem backend.
 3. Copie a URL e a anon key para `web/.env.local`.
 4. Em Authentication > Providers, deixe Email ativo. Com "Confirm email" ligado, o jogador confirma o email antes do primeiro login; desligado, entra direto após o cadastro.
 
+## Testes do banco
+
+`supabase/tests/` tem testes em SQL puro (cadastro, apelido, RLS, cliente sem escrita, disposição). O CI roda em todo PR; para rodar local com Docker:
+
+```bash
+docker run -d --name crim-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:16
+export PGHOST=localhost PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres
+for f in supabase/tests/bootstrap.sql supabase/migrations/*.sql supabase/tests/m0.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || break; done
+docker rm -f crim-test
+```
+
+`bootstrap.sql` só imita os papéis do Supabase para o teste; não rode no projeto real.
+
 ## Roadmap
 
 | Marco | Conteúdo | Status |
