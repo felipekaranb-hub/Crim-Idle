@@ -14,7 +14,7 @@ Fonte da verdade: [`GDD.md`](GDD.md) (versão online: https://claude.ai/artifact
 ## Fórmulas base
 
 - XP para o próximo nível: `15 * nivel^2` (era `100 * nivel^1.5`; ver Progressão abaixo)
-- Custo do nível n de um negócio: `base * 1.15^n`
+- Custo do nível n de um negócio: `base * 1.18^n` (era 1,15; ver Rebalanceamento)
 - Produção: `prod_base * n * 2^marcos * (1 + atributo_gerente/100) * (1 + 0.02 * respeito)`
 - Chance de sucesso num golpe: `clamp(0.5 + (poder - D) / D * 0.5, 0.10, 0.95)`
 - Disposição: máx. 100, +1 a cada 3 min
@@ -90,3 +90,31 @@ Refazer a simulação quando o bando (M3) passar a somar atributos.
   - **Auto-golpe**: pede 1★ de maestria no golpe. Rende 50% da grana média × chance (jogador + membro), 1 golpe a cada disposição × 3 min, sem ficha e sem XP, com teto de 8 h. Esquenta metade do calor do golpe.
 - Habilidades ativas hoje: +chance por tier, +drop de ficha, recompensa em dobro num golpe, fuga com segunda chance, cadeia −50%, gerente +% num negócio, gerente que esfria o negócio pela metade. `pvp_bonde` espera o M4.
 - Inflação: gerentes multiplicam a produção por ~1,1 a ~1,6 e o auto-golpe rende dezenas de GS/h. A grana suja ainda só tem destino nos negócios; a lavagem vem em seguida.
+
+## Rebalanceamento contra inflação e lavagem (decisão de 2026-12-02)
+
+Pedido do jogo: começo rápido que desacelera, sem a economia inflacionar rápido. A simulação de 30 dias (jogador ativo, comprando sempre o melhor upgrade) mostrou dois problemas com os números do GDD:
+- **Grana suja:** a produção ia de 1,8 mil a 1 milhão de GS/h no primeiro dia.
+- **Grana limpa:** com a lavagem crescendo junto (+12% de capacidade por +15% de custo), acumulava centenas de milhões sem destino.
+
+Aplicado na migration `0008`:
+- Negócios produzem 10× menos (Gatonet nível 1: 180 GS/h).
+- Cada nível de negócio custa +18% (era +15%).
+- Fachada: capacidade +500 GS/h por nível (linear) e custo +30% por nível, então a grana limpa fica escassa.
+
+| Jogador ativo | GDD original | Rebalanceado |
+| --- | --- | --- |
+| 1 h | 55,8 mil GS/h | 2,5 mil GS/h |
+| 6 h | 840 mil | 30,6 mil |
+| Dia 1 | 1,07 milhão | 54,5 mil |
+| Dia 7 | 9,6 milhões | 545 mil |
+| Dia 30 | 11,9 milhões | 756 mil |
+| Lava-jato no dia 30 | 36,5 mil GS/h | 14,5 mil GS/h |
+
+Os golpes voltam a contar no começo: 20 a 40 GS de uma velhinha é dinheiro quando o Gatonet rende 180/h.
+
+**Lavagem, fiança e arrego** (vieram do M5):
+- **Lava-jato:** nível 8, custa 10 mil GS. Lava da carteira até a capacidade/h, com perda de 30% caindo 0,5 ponto por nível até 10%. Liga e desliga. Esquenta 0,5 de calor por hora.
+- **Fiança:** 10 GL por minuto que falta × tier. O Doutor Habeas no golpe dá uma grátis por dia.
+- **Arrego:** 50 GL × nível do jogador. Baixa 30 de calor e, se indicado, reabre um negócio fechado.
+- **Próximo gasto grande de grana limpa:** as reformas (marcos dos negócios), quando a GL do jogador justificar.

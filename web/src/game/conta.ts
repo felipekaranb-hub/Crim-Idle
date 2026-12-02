@@ -6,7 +6,17 @@
 import type { AuthError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { validarApelido } from './formulas'
-import type { Evento, Faccao, GachaEstado, Maestria, MeuNegocio, MeuPersonagem, Profile, Wallet } from './types'
+import type {
+  Evento,
+  Faccao,
+  GachaEstado,
+  Maestria,
+  MeuNegocio,
+  MeuPersonagem,
+  MinhaFachada,
+  Profile,
+  Wallet,
+} from './types'
 
 interface ProfileRow {
   id: string
@@ -91,12 +101,13 @@ export interface Jogador {
   eventos: Evento[]
   bando: MeuPersonagem[]
   gacha: GachaEstado
+  fachadas: MinhaFachada[]
 }
 
 /** Busca perfil, carteira e maestria do jogador logado. */
 export async function carregarJogador(userId: string): Promise<Jogador> {
   const sb = precisaBackend()
-  const [p, w, m, n, e, b, g] = await Promise.all([
+  const [p, w, m, n, e, b, g, f] = await Promise.all([
     sb.from('profiles').select('*').eq('id', userId).single<ProfileRow>(),
     sb.from('wallets').select('suja, limpa, ficha, diamante').eq('user_id', userId).single<WalletRow>(),
     sb.from('golpes_jogador').select('golpe_id, tentativas, sucessos').eq('user_id', userId),
@@ -105,7 +116,14 @@ export async function carregarJogador(userId: string): Promise<Jogador> {
       .order('criado_em', { ascending: false }).limit(50),
     sb.from('bando_jogador').select('personagem_id, fama, escalado, gerente_de, auto_golpe, auto_cofre').eq('user_id', userId),
     sb.from('gacha_estado').select('desde_epico, desde_lendario, total').eq('user_id', userId).maybeSingle(),
+    sb.from('fachadas_jogador').select('fachada_id, nivel, ativa').eq('user_id', userId),
   ])
+  if (f.error) throw new Error(`Não deu pra carregar a lavagem: ${f.error.message}`)
+  const fachadas: MinhaFachada[] = (f.data as { fachada_id: string; nivel: number; ativa: boolean }[]).map((r) => ({
+    fachadaId: r.fachada_id,
+    nivel: r.nivel,
+    ativa: r.ativa,
+  }))
   if (p.error) throw new Error(`Não deu pra carregar o perfil: ${p.error.message}`)
   if (w.error) throw new Error(`Não deu pra carregar a carteira: ${w.error.message}`)
   if (m.error) throw new Error(`Não deu pra carregar os golpes: ${m.error.message}`)
@@ -144,7 +162,7 @@ export async function carregarJogador(userId: string): Promise<Jogador> {
   for (const r of m.data as { golpe_id: string; tentativas: number; sucessos: number }[]) {
     maestria[r.golpe_id] = { tentativas: r.tentativas, sucessos: r.sucessos }
   }
-  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria, negocios, eventos, bando, gacha }
+  return { profile: toProfile(p.data), wallet: toWallet(w.data), maestria, negocios, eventos, bando, gacha, fachadas }
 }
 
 const APELIDO_EM_USO = 'Esse apelido já tem dono. Escolhe outro.'

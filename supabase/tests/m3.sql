@@ -155,12 +155,12 @@ update profiles set preso_ate = null where id = auth.uid();
 update wallets set suja = 1e6 where user_id = auth.uid();
 select subir_negocio('gatonet', 10);
 select escalar('nerd_gatonet', 'gerente', 'gatonet');
--- Gatonet nível 10 = 5 GS/s; Nerd tem Hacker 12 → ×1,12; habilidade +40% → ×1,4
-select pg_temp.assert(round(taxa_negocio(auth.uid(), 'gatonet'), 4) = round(5 * 1.12 * 1.4, 4), 'gerente: atributo e habilidade multiplicam a produção');
+-- Gatonet nível 10 = 0,5 GS/s; Nerd tem Hacker 12 → ×1,12; habilidade +40% → ×1,4
+select pg_temp.assert(round(taxa_negocio(auth.uid(), 'gatonet'), 4) = round(0.5 * 1.12 * 1.4, 4), 'gerente: atributo e habilidade multiplicam a produção');
 update profiles set liquidado_em = now() - interval '1 hour', calor_em = now() - interval '1 hour', batida_em = now() - interval '30 minutes'
   where id = auth.uid();
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 5 * 1.12 * 1.4 * 3600, 'cofre cresce com o gerente');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 0.5 * 1.12 * 1.4 * 3600, 'cofre cresce com o gerente');
 select escalar('tiao_desmanche', 'gerente', 'gatonet');
 select pg_temp.assert((select gerente_de from bando_jogador where user_id = auth.uid() and personagem_id = 'nerd_gatonet') is null,
   'novo gerente tira o antigo da vaga');

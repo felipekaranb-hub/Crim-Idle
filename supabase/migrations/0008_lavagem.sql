@@ -2,6 +2,25 @@
 -- suja ganha destino e nasce a grana limpa. Junto, os dois primeiros gastos de
 -- GL: fiança (sair da cadeia) e arrego (reabrir negócio e baixar calor).
 -- GDD > Economia (Lavagem) e > Cofre, offline e calor (Batida).
+--
+-- Rebalanceamento contra inflação (decisão de 2026-12-02, simulação em
+-- docs/design.md): com os números do GDD a produção ia de 1,8 mil a 1 milhão
+-- de GS/h no 1º dia e a grana limpa acumulava sem destino.
+--   * negócios produzem 10× menos (Gatonet nível 1: 180 GS/h)
+--   * cada nível de negócio custa +18% (era +15%)
+--   * fachada: capacidade +500 GS/h por nível (linear) e custo +30% por nível
+
+update public.negocios set producao_base = producao_base / 10;
+
+create or replace function public.custo_negocio(p_base numeric, p_nivel int, p_qtd int)
+returns numeric language sql immutable as $$
+  select ceil(p_base * power(1.18, p_nivel) * (power(1.18, p_qtd) - 1) / 0.18)
+$$;
+
+create or replace function public.custo_fachada(p_base numeric, p_nivel int, p_qtd int)
+returns numeric language sql immutable as $$
+  select ceil(p_base * power(1.30, p_nivel) * (power(1.30, p_qtd) - 1) / 0.30)
+$$;
 
 create table public.fachadas (
   id               text primary key,
@@ -35,9 +54,10 @@ create policy "fachadas do dono" on public.fachadas_jogador for select to authen
 revoke all on table public.fachadas, public.fachadas_jogador from anon, authenticated;
 grant select on table public.fachadas, public.fachadas_jogador to authenticated;
 
--- Capacidade: +12% por nível. Perda: −0,5 ponto por nível, piso de 10%.
+-- Capacidade: base × nível (Lava-jato: +500 GS/h por nível). Perda: −0,5 ponto
+-- por nível, piso de 10% (GDD).
 create or replace function public.capacidade_fachada(p_base numeric, p_nivel int)
-returns numeric language sql immutable as $$ select p_base * power(1.12, p_nivel - 1) $$;
+returns numeric language sql immutable as $$ select p_base * p_nivel $$;
 create or replace function public.perda_fachada(p_base numeric, p_nivel int)
 returns numeric language sql immutable as $$ select greatest(0.10, p_base - 0.005 * (p_nivel - 1)) $$;
 
@@ -174,7 +194,7 @@ begin
   if (select nivel from public.profiles where id = v_uid) < fa.nivel_min then raise exception 'nivel_insuficiente'; end if;
 
   select coalesce((select nivel from public.fachadas_jogador where user_id = v_uid and fachada_id = fa.id), 0) into v_nivel;
-  v_custo := public.custo_negocio(fa.custo_base, v_nivel, p_qtd);
+  v_custo := public.custo_fachada(fa.custo_base, v_nivel, p_qtd);
   if (select suja from public.wallets where user_id = v_uid for update) < v_custo then raise exception 'sem_grana'; end if;
 
   update public.wallets set suja = suja - v_custo, atualizado_em = now() where user_id = v_uid;

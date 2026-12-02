@@ -37,7 +37,7 @@ São três moedas e uma ficha de gacha, e o dinheiro real nunca vira sorte: diam
 
 - Feita em negócios de fachada: Lava-jato, Pastelaria, Loja de celular e Posto.
 - Cada fachada tem **capacidade por hora** (gargalo intencional) e **taxa de perda**.
-- Exemplo: Lava-jato nível 1 lava 500 GS/h com perda de 30%. Cada nível sobe a capacidade em 12% e reduz a perda em 0,5 ponto, até o piso de 10%.
+- Exemplo: Lava-jato nível 1 lava 500 GS/h com perda de 30%. Cada nível soma +500 GS/h de capacidade e reduz a perda em 0,5 ponto, até o piso de 10%. Cada nível da fachada custa 30% a mais que o anterior (rebalanceamento de dez/2026).
 - A lavagem roda no idle, igual à produção, e sobe o calor levemente (+0,5/h por fachada ativa).
 
 **Regras duras**
@@ -137,19 +137,21 @@ Negócios produzem grana suja por segundo, inclusive offline. Os níveis são co
 
 | Negócio | Desbloqueio | Custo base (GS) | Produção base (GS/s por nível) | Gerente usa | Animação AFK |
 | --- | --- | --- | --- | --- | --- |
-| Gatonet | Nv 1 | 50 | 0,5 | Hacker | Técnico no poste, cabos piscando |
-| Desmanche | Nv 5 | 1.000 | 5 | Força | Carro entra inteiro, sai em peças |
-| Banca do bicho | Nv 10 | 15.000 | 40 | Lábia | Apontador anotando, fila de apostadores |
-| Boate | Nv 15 | 200.000 | 300 | Lábia | Pista com luz, silhuetas, segurança na porta |
-| Laboratório | Nv 20 | 2.500.000 | 2.000 | Malícia | Fumaça, balança, esteira |
-| Contrabando | Nv 30 | 40.000.000 | 15.000 | Volante | Caminhão na fronteira descarregando |
+| Gatonet | Nv 1 | 50 | 0,05 | Hacker | Técnico no poste, cabos piscando |
+| Desmanche | Nv 5 | 1.000 | 0,5 | Força | Carro entra inteiro, sai em peças |
+| Banca do bicho | Nv 10 | 15.000 | 4 | Lábia | Apontador anotando, fila de apostadores |
+| Boate | Nv 15 | 200.000 | 30 | Lábia | Pista com luz, silhuetas, segurança na porta |
+| Laboratório | Nv 20 | 2.500.000 | 200 | Malícia | Fumaça, balança, esteira |
+| Contrabando | Nv 30 | 40.000.000 | 1.500 | Volante | Caminhão na fronteira descarregando |
+
+Produções divididas por 10 em relação ao primeiro chute (rebalanceamento de dez/2026, para a economia não inflacionar rápido; simulação em `docs/design.md`).
 
 Fachadas de lavagem (ver Economia): Lava-jato (Nv 8), Pastelaria (Nv 14), Loja de celular (Nv 22), Posto (Nv 32).
 
 **Fórmulas**
 
 ```latex
-custo(n) = base \cdot 1{,}15^{\,n}
+custo(n) = base \cdot 1{,}18^{\,n}
 ```
 
 ```latex

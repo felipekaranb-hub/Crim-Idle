@@ -8,6 +8,7 @@ import { useGame } from './store'
 import type {
   Atributo,
   EtapaGolpe,
+  Fachada,
   Golpe,
   Habilidade,
   Negocio,
@@ -41,6 +42,10 @@ const ERROS: Record<string, string> = {
   negocio_nao_tem: 'Você ainda não tem esse negócio.',
   sem_maestria: 'Precisa de 1 estrela de maestria (10 sucessos) nesse golpe.',
   lugar_invalido: 'Lugar inválido.',
+  fachada_inexistente: 'Essa fachada não existe.',
+  fachada_nao_tem: 'Você ainda não tem essa fachada.',
+  sem_grana_limpa: 'Grana limpa insuficiente. Lave mais grana suja.',
+  negocio_aberto: 'Esse negócio já está aberto.',
   atributo_invalido: 'Atributo inválido.',
   quantidade_invalida: 'Quantidade inválida.',
 }
@@ -249,4 +254,55 @@ export async function resgatarDiario(): Promise<number> {
   const n = await rpc<number>('resgatar_diario')
   await recarregar()
   return n
+}
+
+// --- Lavagem, fiança e arrego -------------------------------------------------------
+
+export async function carregarFachadas(): Promise<Fachada[]> {
+  const { data, error } = await precisaBackend().from('fachadas').select('*').order('ordem')
+  if (error) throw new Error(`Não deu pra carregar as fachadas: ${error.message}`)
+  return (
+    data as {
+      id: string
+      ordem: number
+      nome: string
+      descricao: string
+      nivel_min: number
+      custo_base: number | string
+      capacidade_base: number | string
+      perda_base: number | string
+    }[]
+  ).map((r) => ({
+    id: r.id,
+    ordem: r.ordem,
+    nome: r.nome,
+    descricao: r.descricao,
+    nivelMin: r.nivel_min,
+    custoBase: Number(r.custo_base),
+    capacidadeBase: Number(r.capacidade_base),
+    perdaBase: Number(r.perda_base),
+  }))
+}
+
+export async function subirFachada(fachadaId: string, qtd = 1): Promise<{ nivel: number; custo: number }> {
+  const r = await rpc<{ nivel: number; custo: number | string }>('subir_fachada', { p_fachada: fachadaId, p_qtd: qtd })
+  await recarregar()
+  return { nivel: r.nivel, custo: Number(r.custo) }
+}
+
+export async function alternarFachada(fachadaId: string, ativa: boolean): Promise<void> {
+  await rpc<null>('alternar_fachada', { p_fachada: fachadaId, p_ativa: ativa })
+  await recarregar()
+}
+
+export async function pagarFianca(): Promise<{ custo: number; gratis: boolean }> {
+  const r = await rpc<{ custo: number | string; gratis: boolean }>('pagar_fianca')
+  await recarregar()
+  return { custo: Number(r.custo), gratis: r.gratis }
+}
+
+export async function pagarArrego(negocioId?: string): Promise<number> {
+  const r = await rpc<{ custo: number | string }>('pagar_arrego', { p_negocio: negocioId ?? null })
+  await recarregar()
+  return Number(r.custo)
 }

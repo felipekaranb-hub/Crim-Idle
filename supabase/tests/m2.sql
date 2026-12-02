@@ -50,8 +50,8 @@ $$;
 -- Catálogo e fórmulas -------------------------------------------------------------
 select pg_temp.assert((select string_agg(id, ',' order by ordem) from negocios) = 'gatonet,desmanche,banca', 'catálogo do M2');
 select pg_temp.assert(custo_negocio(50, 0, 1) = 50, 'Gatonet nível 1 custa 50');
-select pg_temp.assert(custo_negocio(50, 1, 1) = 58, 'nível 2 custa 50 × 1,15 = 57,5 → 58');
-select pg_temp.assert(custo_negocio(50, 0, 2) = 108, 'comprar 2 níveis de uma vez = 50 + 57,5 → 108');
+select pg_temp.assert(custo_negocio(50, 1, 1) = 59, 'nível 2 custa 50 × 1,18 = 59 (0008: +18% por nível)');
+select pg_temp.assert(custo_negocio(50, 0, 2) = 109, 'comprar 2 níveis de uma vez = 50 + 59 = 109');
 select pg_temp.assert(producao_negocio(0.5, 10) = 5, 'produção 0,5 × nível 10 = 5 GS/s');
 select pg_temp.assert(producao_negocio(0.5, 10, 1, 50, 10) = 0.5 * 10 * 2 * 1.5 * 1.2, 'fórmula com marcos, gerente e respeito');
 select pg_temp.assert(chance_batida(39) = 0 and chance_batida(40) = 0.02 and chance_batida(70) = 0.06 and chance_batida(90) = 0.15,
@@ -81,17 +81,17 @@ select pg_temp.assert((select suja from wallets where user_id = auth.uid()) = 10
 -- Produção e cofre --------------------------------------------------------------
 select pg_temp.relogio('1 hour');
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 18000, '1 h de Gatonet nível 10 = 18.000 GS');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 1800, '1 h de Gatonet nível 10 = 1.800 GS (0008: produção ÷10)');
 select pg_temp.assert((select liquidado_em = now() from profiles where id = auth.uid()), 'relógio de liquidação andou até agora');
 
 select pg_temp.relogio('20 hours');
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 144000, 'cofre para em 8 h de produção');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 14400, 'cofre para em 8 h de produção');
 
 truncate r; insert into r select coletar();
-select pg_temp.assert((select (j->>'total')::numeric from r) = 144000, 'coletou 144.000');
+select pg_temp.assert((select (j->>'total')::numeric from r) = 14400, 'coletou 14.400');
 select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 0, 'cofre zerado');
-select pg_temp.assert((select count(*) from ledger where user_id = auth.uid() and motivo = 'coleta' and delta = 144000) = 1,
+select pg_temp.assert((select count(*) from ledger where user_id = auth.uid() and motivo = 'coleta' and delta = 14400) = 1,
   'coleta no ledger');
 truncate r; insert into r select coletar();
 select pg_temp.assert((select (j->>'total')::numeric from r) = 0, 'coletar de novo não dá nada');
@@ -108,23 +108,23 @@ update profiles set calor = 80, liquidado_em = now() - interval '1 hour', calor_
 update negocios_jogador set cofre = 1000 where user_id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0]); -- rola a batida e sorteia o alvo
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 15200,
-  'batida confisca 20% (1.000 + 18.000 = 19.000 → 15.200)');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 2240,
+  'batida confisca 20% (1.000 + 1.800 = 2.800 → 2.240)');
 select pg_temp.assert((select fechado_ate = now() + interval '2 hours' from negocios_jogador where user_id = auth.uid()),
   'negócio fechado por 2 h');
-select pg_temp.assert((select (dados->>'confiscado')::numeric from eventos where user_id = auth.uid() and tipo = 'batida') = 3800,
+select pg_temp.assert((select (dados->>'confiscado')::numeric from eventos where user_id = auth.uid() and tipo = 'batida') = 560,
   'evento da batida com o valor confiscado');
 select pg_temp.assert((select batida_em = now() from profiles where id = auth.uid()), 'hora da batida registrada');
 
 select pg_temp.relogio('1 hour');
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 15200, 'fechado não produz');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 2240, 'fechado não produz');
 
 update negocios_jogador set fechado_ate = now() - interval '30 minutes' where user_id = auth.uid();
 select pg_temp.relogio('1 hour');
 select sincronizar();
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 24200,
-  'reabriu no meio: produz só os 30 min abertos (+9.000)');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 3140,
+  'reabriu no meio: produz só os 30 min abertos (+900)');
 
 update profiles set calor = 10, liquidado_em = now() - interval '1 hour', calor_em = now() - interval '1 hour',
   batida_em = now() - interval '1 hour' where id = auth.uid();
@@ -148,7 +148,7 @@ select pg_temp.relogio('1 hour');
 update profiles set disposicao = 100, disposicao_em = now() where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.5, 0.5]);
 select fazer_golpe('roubar_velhinha');
-select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 18000, 'fazer golpe também liquida os negócios');
+select pg_temp.assert((select cofre from negocios_jogador where user_id = auth.uid()) = 1800, 'fazer golpe também liquida os negócios');
 select pg_temp.assert((select calor from profiles where id = auth.uid()) = 1, 'calor do golpe soma ao calor liquidado (0 + 1)');
 
 -- Eventos ------------------------------------------------------------------------

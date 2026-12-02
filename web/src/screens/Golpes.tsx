@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Barra } from '../components/Barra'
-import { fazerGolpe, tentarFuga } from '../game/acoes'
+import { fazerGolpe, pagarFianca, tentarFuga } from '../game/acoes'
 import {
   ATRIBUTOS,
   BANDO_MAX,
@@ -8,6 +8,7 @@ import {
   MARCOS_MAESTRIA,
   chanceFuga,
   chanceGolpe,
+  custoFianca,
   disposicaoAtual,
   estrelas,
   faixaCalor,
@@ -32,13 +33,16 @@ function Estrelas({ n }: { n: number }) {
   )
 }
 
-function Cadeia({ profile, agora, onFuga, ocupado }: {
+function Cadeia({ profile, agora, onFuga, onFianca, limpa, ocupado }: {
   profile: Profile
   agora: number
   onFuga: () => void
+  onFianca: () => void
+  limpa: number
   ocupado: boolean
 }) {
   const falta = (profile.presoAte ?? 0) - agora
+  const fianca = custoFianca(profile.presoTier ?? 1, falta)
   const chance = chanceFuga(profile.atributos.malicia, profile.presoTier ?? 1)
   return (
     <div className="rounded-xl border border-sirene/50 bg-sirene/10 p-4" role="status">
@@ -54,6 +58,14 @@ function Cadeia({ profile, agora, onFuga, ocupado }: {
         className="mt-3 w-full rounded-lg bg-sirene py-2.5 text-sm font-bold text-asfalto active:brightness-90 disabled:opacity-40"
       >
         {profile.fugaTentada ? 'Já tentou fugir dessa vez' : `Tentar fugir (${formatarChance(chance)}, falhou dobra o tempo)`}
+      </button>
+      <button
+        type="button"
+        onClick={onFianca}
+        disabled={ocupado || limpa < fianca}
+        className="mt-2 w-full rounded-lg border border-limpa/60 py-2.5 text-sm font-bold text-limpa active:bg-limpa/10 disabled:opacity-40"
+      >
+        Pagar fiança ({formatGrana(fianca)} GL)
       </button>
     </div>
   )
@@ -210,6 +222,7 @@ function CardGolpe({ golpe, profile, attrs, habs, disp, calor, agora, ocupado, o
 export function Golpes() {
   const profile = useGame((s) => s.profile)
   const golpes = useGame((s) => s.golpes)
+  const wallet = useGame((s) => s.wallet)
   const bando = useGame((s) => s.bando)
   const setTab = useGame((s) => s.setTab)
   const { attrs, habs } = useAtributosTotais()
@@ -300,6 +313,8 @@ export function Golpes() {
           agora={agora}
           ocupado={ocupado}
           onFuga={() => executar(tentarFuga, (r) => { setFuga(r); setResultado(null) })}
+          onFianca={() => executar(pagarFianca, () => setResultado(null))}
+          limpa={wallet.limpa}
         />
       )}
       {fuga && (

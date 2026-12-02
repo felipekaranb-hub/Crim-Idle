@@ -171,16 +171,42 @@ export function chanceFuga(malicia: number, tier: number): number {
 
 // --- Negócios (SQL: custo_negocio, producao_negocio, cofre_horas, liquidar) --
 
+/** Crescimento do custo por nível (migration 0008, rebalanceamento). */
+export const CRESCE_NEGOCIO = 1.18
+export const CRESCE_FACHADA = 1.3
+
 /** Custo para subir `qtd` níveis a partir do nível `nivel` (0 = comprar). */
-export function custoNegocio(base: number, nivel: number, qtd = 1): number {
-  return Math.ceil((base * 1.15 ** nivel * (1.15 ** qtd - 1)) / 0.15)
+export function custoNegocio(base: number, nivel: number, qtd = 1, cresce = CRESCE_NEGOCIO): number {
+  return Math.ceil((base * cresce ** nivel * (cresce ** qtd - 1)) / (cresce - 1))
 }
 
 /** Quantos níveis dá pra comprar com `grana` (máx. 1000 por vez). */
-export function niveisQueDa(base: number, nivel: number, grana: number): number {
+export function niveisQueDa(base: number, nivel: number, grana: number, cresce = CRESCE_NEGOCIO): number {
   let qtd = 0
-  while (qtd < 1000 && custoNegocio(base, nivel, qtd + 1) <= grana) qtd++
+  while (qtd < 1000 && custoNegocio(base, nivel, qtd + 1, cresce) <= grana) qtd++
   return qtd
+}
+
+// --- Lavagem, fiança e arrego (SQL: capacidade_fachada, perda_fachada, custo_fianca, custo_arrego)
+
+/** GS/h que a fachada lava: base × nível. */
+export function capacidadeFachada(base: number, nivel: number): number {
+  return base * nivel
+}
+
+/** Parte perdida na lavagem: −0,5 ponto por nível, piso de 10%. */
+export function perdaFachada(base: number, nivel: number): number {
+  return Math.max(0.1, base - 0.005 * (nivel - 1))
+}
+
+/** Fiança: 10 GL por minuto que falta × tier do golpe. */
+export function custoFianca(tier: number, msRestantes: number): number {
+  return Math.ceil((10 * tier * Math.max(0, msRestantes)) / 60_000)
+}
+
+/** Arrego: 50 GL × nível do jogador (baixa 30 de calor; reabre negócio fechado). */
+export function custoArrego(nivel: number): number {
+  return 50 * nivel
 }
 
 /** GS por segundo. Marcos (M5), gerente (M3) e respeito (prestígio) entram depois. */

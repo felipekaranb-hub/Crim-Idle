@@ -8,6 +8,8 @@ interface Props {
   nivel: number
   fechado: boolean
   cheio: boolean
+  /** Desligado pelo jogador (fachada parada): sem aviso de batida. */
+  parado?: boolean
 }
 
 function Gatonet() {
@@ -59,15 +61,33 @@ function Banca() {
   )
 }
 
-const cenas: Record<string, () => React.JSX.Element> = { gatonet: Gatonet, desmanche: Desmanche, banca: Banca }
+function LavaJato() {
+  return (
+    <>
+      <div className="absolute inset-x-0 bottom-3 h-px bg-zinc-600" />
+      <span className="cena-atravessa absolute bottom-3 left-0 text-2xl">🚙</span>
+      <span className="cena-faisca absolute bottom-9 left-1/3 text-sm">🫧</span>
+      <span className="cena-faisca absolute bottom-7 left-1/2 text-sm" style={{ animationDelay: '0.5s' }}>🫧</span>
+      <span className="cena-balanca absolute right-4 bottom-3 text-lg">🧽</span>
+      <span className="cena-pisca absolute top-2 right-3 text-sm">💵➜💶</span>
+    </>
+  )
+}
 
-export function Cena({ negocioId, nivel, fechado, cheio }: Props) {
+const cenas: Record<string, () => React.JSX.Element> = {
+  gatonet: Gatonet,
+  desmanche: Desmanche,
+  banca: Banca,
+  lava_jato: LavaJato,
+}
+
+export function Cena({ negocioId, nivel, fechado, cheio, parado = false }: Props) {
   const Conteudo = cenas[negocioId]
   // Velocidade cresce devagar com o nível (x1 no 1, ~x2 no 10, ~x3 no 100).
   const vel = 1 + Math.log10(Math.max(1, nivel))
   return (
     <div
-      className={`cena relative h-20 overflow-hidden rounded-lg bg-asfalto ${fechado ? 'cena-parada grayscale' : ''}`}
+      className={`cena relative h-20 overflow-hidden rounded-lg bg-asfalto ${fechado || parado ? 'cena-parada grayscale' : ''}`}
       style={{ '--vel': vel } as React.CSSProperties}
       aria-hidden="true"
     >

@@ -108,6 +108,25 @@ export interface MeuNegocio {
   fechadoAte: number | null
 }
 
+/** Espelho de `public.fachadas` (lavagem). */
+export interface Fachada {
+  id: string
+  ordem: number
+  nome: string
+  descricao: string
+  nivelMin: number
+  custoBase: number
+  /** GS/h lavados por nível. */
+  capacidadeBase: number
+  perdaBase: number
+}
+
+export interface MinhaFachada {
+  fachadaId: string
+  nivel: number
+  ativa: boolean
+}
+
 export interface Evento {
   id: number
   tipo: 'batida' | string

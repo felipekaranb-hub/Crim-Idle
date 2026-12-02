@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 import type {
   Evento,
+  Fachada,
   GachaEstado,
   Golpe,
   Maestria,
   MeuNegocio,
   MeuPersonagem,
+  MinhaFachada,
   Negocio,
   Personagem,
   Profile,
@@ -29,15 +31,23 @@ interface GameState {
   eventos: Evento[]
   bando: MeuPersonagem[]
   gacha: GachaEstado
+  minhasFachadas: MinhaFachada[]
   /** Catálogos vindos do banco. */
   golpes: Golpe[]
   negocios: Negocio[]
   personagens: Personagem[]
   raridades: Raridade[]
+  fachadas: Fachada[]
   setTab: (tab: Tab) => void
   setSessao: (sessao: Sessao) => void
   setErro: (erro: string | null) => void
-  setCatalogos: (c: { golpes: Golpe[]; negocios: Negocio[]; personagens: Personagem[]; raridades: Raridade[] }) => void
+  setCatalogos: (c: {
+    golpes: Golpe[]
+    negocios: Negocio[]
+    personagens: Personagem[]
+    raridades: Raridade[]
+    fachadas: Fachada[]
+  }) => void
   setEventos: (eventos: Evento[]) => void
   /** Mostrar "Enquanto você tava fora..." */
   resumo: boolean
@@ -46,7 +56,7 @@ interface GameState {
   hydrate: (
     profile: Profile,
     wallet: Wallet,
-    extras?: Partial<Pick<Jogador, 'maestria' | 'negocios' | 'eventos' | 'bando' | 'gacha'>>,
+    extras?: Partial<Pick<Jogador, 'maestria' | 'negocios' | 'eventos' | 'bando' | 'gacha' | 'fachadas'>>,
   ) => void
   /** Limpa tudo ao sair. */
   reset: () => void
@@ -69,6 +79,8 @@ export const useGame = create<GameState>((set) => ({
   negocios: [],
   personagens: [],
   raridades: [],
+  fachadas: [],
+  minhasFachadas: [],
   setTab: (tab) => set({ tab }),
   setSessao: (sessao) => set({ sessao }),
   setErro: (erro) => set({ erro }),
@@ -85,8 +97,9 @@ export const useGame = create<GameState>((set) => ({
       eventos: extras?.eventos ?? s.eventos,
       bando: extras?.bando ?? s.bando,
       gacha: extras?.gacha ?? s.gacha,
+      minhasFachadas: extras?.fachadas ?? s.minhasFachadas,
       erro: null,
     })),
   reset: () =>
-    set({ tab: 'golpes', profile: null, wallet: emptyWallet, maestria: {}, meusNegocios: [], eventos: [], bando: [], erro: null, resumo: false }),
+    set({ tab: 'golpes', profile: null, wallet: emptyWallet, maestria: {}, meusNegocios: [], eventos: [], bando: [], minhasFachadas: [], erro: null, resumo: false }),
 }))
