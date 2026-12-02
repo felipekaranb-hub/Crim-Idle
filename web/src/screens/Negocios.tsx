@@ -1,12 +1,21 @@
 import { useState } from 'react'
 import { Barra } from '../components/Barra'
 import { Cena } from '../components/Cena'
-import { alternarFachada, coletar, escalar, pagarArrego, subirFachada, subirNegocio } from '../game/acoes'
+import {
+  alternarFachada,
+  coletar,
+  escalar,
+  iniciarReforma,
+  pagarArrego,
+  subirFachada,
+  subirNegocio,
+} from '../game/acoes'
 import {
   ATRIBUTOS,
   CRESCE_FACHADA,
   capacidadeFachada,
   custoArrego,
+  custoReforma,
   perdaFachada,
   atributoPersonagem,
   capacidadeCofre,
@@ -40,6 +49,7 @@ function CardNegocio({
   onSubir,
   onGerente,
   onArrego,
+  onReforma,
 }: {
   negocio: Negocio
   meu?: MeuNegocio
@@ -54,8 +64,13 @@ function CardNegocio({
   onSubir: (qtd: number) => void
   onGerente: (personagemId: string | null) => void
   onArrego: () => void
+  onReforma: () => void
 }) {
   const custoArregoAgora = custoArrego(nivelJogador)
+  const marcos = useGame((s) => s.marcos)
+  const emObra = !!meu?.obraAte && meu.obraAte > agora
+  const proxMarco = meu ? marcos.find((m) => m.indice === meu.marcos + 1) : undefined
+  const custoRef = proxMarco ? custoReforma(negocio.custoBase, proxMarco.nivel, proxMarco.multCusto) : 0
   const bando = useGame((s) => s.bando)
   const personagens = useGame((s) => s.personagens)
   const gerente = bando.find((b) => b.gerenteDe === negocio.id)
@@ -66,7 +81,7 @@ function CardNegocio({
   const cofre = meu ? cofreAtual(meu, taxa, liquidadoEm, agora) : 0
   const cap = capacidadeCofre(taxa)
   const porHora = (meu ? taxa : producaoNegocio(negocio.producaoBase, 1)) * 3600
-  const semGerente = producaoNegocio(negocio.producaoBase, Math.max(1, nivel)) * 3600
+  const semGerente = producaoNegocio(negocio.producaoBase, Math.max(1, nivel), meu?.marcos ?? 0) * 3600
   const bonusGerente = meu && gerente ? Math.round((porHora / semGerente - 1) * 100) : 0
   const nomeAttr = ATRIBUTOS.find((a) => a.key === negocio.gerenteAtributo)?.nome
   const custo1 = custoNegocio(negocio.custoBase, nivel, 1)
@@ -76,7 +91,14 @@ function CardNegocio({
   return (
     <article className={`${card} ${travado ? 'opacity-60' : ''}`}>
       {meu ? (
-        <Cena negocioId={negocio.id} nivel={meu.nivel} fechado={!aberto} cheio={cofre >= cap} />
+        <Cena
+          negocioId={negocio.id}
+          nivel={meu.nivel}
+          fechado={!aberto}
+          cheio={cofre >= cap}
+          obra={emObra}
+          marcos={meu.marcos}
+        />
       ) : (
         <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-muro text-xs text-zinc-500">
           {travado ? `Libera no nível ${negocio.nivelMin}` : 'Ponto à venda'}
@@ -159,6 +181,28 @@ function CardNegocio({
         </div>
       )}
 
+      {meu && emObra && meu.obraAte && (
+        <p className="mt-3 rounded-lg bg-ficha/10 p-2 text-xs font-semibold text-ficha">
+          🚧 Reforma em obra: termina em {formatarTempo(meu.obraAte - agora)}. Produz normal, mas não sobe de nível.
+        </p>
+      )}
+      {meu && !emObra && proxMarco && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-limpa/30 p-2 text-xs">
+          <span className="text-zinc-400">
+            Reforma {proxMarco.indice} (nível {proxMarco.nivel}): <span className="font-semibold text-limpa">produção ×2</span>
+            , obra de {proxMarco.horas < 1 ? `${Math.round(proxMarco.horas * 60)} min` : `${proxMarco.horas} h`}
+          </span>
+          <button
+            type="button"
+            disabled={ocupado || meu.nivel < proxMarco.nivel || limpa < custoRef}
+            onClick={onReforma}
+            className="shrink-0 rounded-lg bg-limpa px-2 py-1.5 font-bold text-asfalto disabled:bg-muro disabled:text-zinc-500"
+          >
+            {meu.nivel < proxMarco.nivel ? `No nível ${proxMarco.nivel}` : `Reformar ${formatGrana(custoRef)} GL`}
+          </button>
+        </div>
+      )}
+
       {!travado && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[
@@ -170,7 +214,7 @@ function CardNegocio({
               key={b.rotulo}
               type="button"
               onClick={() => onSubir(b.qtd)}
-              disabled={ocupado || b.qtd < 1 || b.custo > suja}
+              disabled={ocupado || emObra || b.qtd < 1 || b.custo > suja}
               className="flex flex-col items-center rounded-lg bg-suja py-1.5 text-asfalto active:brightness-90 disabled:bg-muro disabled:text-zinc-500"
             >
               <span className="text-sm font-bold">{b.qtd < 1 ? 'Máx' : b.rotulo}</span>
@@ -389,6 +433,12 @@ export function Negocios() {
               if (pid) await escalar(pid, 'gerente', n.id)
               else if (atual) await escalar(atual.personagemId, 'nenhum')
               return pid ? `Novo gerente no ${n.nome}` : `${n.nome} sem gerente`
+            })
+          }
+          onReforma={() =>
+            executar(async () => {
+              const r = await iniciarReforma(n.id)
+              return `Obra no ${n.nome} começou (−${formatGrana(r.custo)} GL).`
             })
           }
           onArrego={() =>

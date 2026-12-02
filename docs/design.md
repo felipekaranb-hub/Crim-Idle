@@ -118,3 +118,22 @@ Os golpes voltam a contar no começo: 20 a 40 GS de uma velhinha é dinheiro qua
 - **Fiança:** 10 GL por minuto que falta × tier. O Doutor Habeas no golpe dá uma grátis por dia.
 - **Arrego:** 50 GL × nível do jogador. Baixa 30 de calor e, se indicado, reabre um negócio fechado.
 - **Próximo gasto grande de grana limpa:** as reformas (marcos dos negócios), quando a GL do jogador justificar.
+
+## Reformas (implementado, migration 0009)
+
+- Marcos em `public.marcos` (níveis 10, 25, 50, 100, 150, 200; custo de 5× a 25× o custo do nível, em GL; obra de 5 min a 24 h).
+- Cada reforma concluída dobra a produção do negócio (`2^marcos` em `producao_negocio`).
+- Não trava a subida de nível: é um bônus comprado com GL quando o negócio chega ao marco.
+- Uma obra por vez; em obra o negócio produz, mas não sobe de nível. A obra termina na liquidação, com até 1 h de atraso no efeito dentro do trecho.
+- 2º/3º slot de gerente e concluir na hora com diamante ficam para depois.
+
+Simulação de 30 dias (jogador ativo, números rebalanceados):
+
+| | Sem reformas | Reformas ×2 (GDD) |
+| --- | --- | --- |
+| Dia 1 | 54,5 mil GS/h | 62,3 mil |
+| Dia 7 | 545 mil | 1,43 milhão |
+| Dia 30 | 756 mil | 2,0 milhões |
+| GL gasta em reformas em 30 dias | 0 | 2,8 milhões |
+
+Ainda sobra grana limpa depois da 1ª semana: os próximos gastos (Boate, Laboratório, Contrabando, território) vêm no M5.

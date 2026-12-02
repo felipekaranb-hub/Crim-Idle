@@ -169,6 +169,7 @@ producao(n) = prod_{base} \cdot n \cdot 2^{marcos} \cdot (1 + \tfrac{atributo_{g
 | 150 | Produção ×2 | 20×, em GL | 16 h |
 | 200 | Produção ×2, 3º slot de gerente | 25×, em GL | 24 h |
 
+- A reforma é um bônus comprado com GL quando o negócio chega no marco; ela não trava a subida de nível (decisão de dez/2026, para o começo não empacar).
 - Durante a obra o negócio continua produzindo no nível atual, mas não sobe de nível.
 - Concluir na hora custa 1 diamante a cada 2 min restantes.
 - Uma obra por vez (VIP: duas).

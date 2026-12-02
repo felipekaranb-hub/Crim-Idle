@@ -30,7 +30,7 @@ export function useTaxas(): Record<string, number> {
     if (!n) continue
     const ger = bando.find((b) => b.gerenteDe === n.id)
     const p = personagens.find((x) => x.id === ger?.personagemId)
-    taxas[n.id] = taxaNegocio(n, m.nivel, p && ger ? { p, fama: ger.fama } : undefined)
+    taxas[n.id] = taxaNegocio(n, m.nivel, p && ger ? { p, fama: ger.fama } : undefined, m.marcos)
   }
   return taxas
 }

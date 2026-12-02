@@ -10,6 +10,10 @@ interface Props {
   cheio: boolean
   /** Desligado pelo jogador (fachada parada): sem aviso de batida. */
   parado?: boolean
+  /** Em reforma. */
+  obra?: boolean
+  /** Reformas concluídas (marca visual de tier). */
+  marcos?: number
 }
 
 function Gatonet() {
@@ -81,7 +85,7 @@ const cenas: Record<string, () => React.JSX.Element> = {
   lava_jato: LavaJato,
 }
 
-export function Cena({ negocioId, nivel, fechado, cheio, parado = false }: Props) {
+export function Cena({ negocioId, nivel, fechado, cheio, parado = false, obra = false, marcos = 0 }: Props) {
   const Conteudo = cenas[negocioId]
   // Velocidade cresce devagar com o nível (x1 no 1, ~x2 no 10, ~x3 no 100).
   const vel = 1 + Math.log10(Math.max(1, nivel))
@@ -95,6 +99,16 @@ export function Cena({ negocioId, nivel, fechado, cheio, parado = false }: Props
       {fechado && (
         <div className="absolute inset-0 flex items-center justify-center bg-sirene/25 text-sm font-black tracking-wide text-sirene">
           🚨 BATIDA 🚨
+        </div>
+      )}
+      {obra && !fechado && (
+        <div className="absolute inset-0 flex items-center justify-center bg-ficha/15 text-sm font-black tracking-wide text-ficha">
+          🚧 EM OBRA 🚧
+        </div>
+      )}
+      {marcos > 0 && (
+        <div className="absolute top-1 left-1 rounded bg-limpa/90 px-1.5 py-0.5 text-[10px] font-bold text-asfalto">
+          ×{2 ** marcos}
         </div>
       )}
       {cheio && !fechado && (

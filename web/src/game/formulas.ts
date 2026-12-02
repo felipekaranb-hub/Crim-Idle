@@ -204,6 +204,11 @@ export function custoFianca(tier: number, msRestantes: number): number {
   return Math.ceil((10 * tier * Math.max(0, msRestantes)) / 60_000)
 }
 
+/** Reforma: mult × custo do nível do marco, em GL (SQL: custo_reforma). */
+export function custoReforma(base: number, nivelMarco: number, mult: number): number {
+  return Math.ceil(mult * base * CRESCE_NEGOCIO ** (nivelMarco - 1))
+}
+
 /** Arrego: 50 GL × nível do jogador (baixa 30 de calor; reabre negócio fechado). */
 export function custoArrego(nivel: number): number {
   return 50 * nivel
@@ -279,12 +284,17 @@ export function habilidadesEscaladas(bando: MeuPersonagem[], catalogo: Personage
     .filter((h): h is Habilidade => !!h)
 }
 
-/** GS/s de um negócio com o gerente (atributo/100 + habilidade). */
-export function taxaNegocio(negocio: Negocio, nivel: number, gerente?: { p: Personagem; fama: number }): number {
+/** GS/s de um negócio com marcos (×2 cada) e gerente (atributo/100 + habilidade). */
+export function taxaNegocio(
+  negocio: Negocio,
+  nivel: number,
+  gerente?: { p: Personagem; fama: number },
+  marcos = 0,
+): number {
   const attr = gerente ? atributoPersonagem(gerente.p.atributos[negocio.gerenteAtributo], gerente.fama) : 0
   const h = gerente?.p.habilidade
   const hab = h?.tipo === 'gerente_producao' && h.negocio === negocio.id ? (h.valor ?? 0) : 0
-  return producaoNegocio(negocio.producaoBase, nivel, 0, attr) * (1 + hab)
+  return producaoNegocio(negocio.producaoBase, nivel, marcos, attr) * (1 + hab)
 }
 
 /** Calor/h de um negócio aberto: 0,5, menos a habilidade do gerente. */

@@ -106,6 +106,17 @@ export interface MeuNegocio {
   /** Cofre no instante `liquidadoEm` do perfil. */
   cofre: number
   fechadoAte: number | null
+  /** Reformas concluídas (produção × 2^marcos). */
+  marcos: number
+  obraAte: number | null
+}
+
+/** Espelho de `public.marcos` (reformas). */
+export interface Marco {
+  indice: number
+  nivel: number
+  multCusto: number
+  horas: number
 }
 
 /** Espelho de `public.fachadas` (lavagem). */

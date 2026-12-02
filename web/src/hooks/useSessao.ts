@@ -1,5 +1,12 @@
 import { useEffect } from 'react'
-import { carregarBandoCatalogo, carregarFachadas, carregarGolpes, carregarNegocios, sincronizar } from '../game/acoes'
+import {
+  carregarBandoCatalogo,
+  carregarFachadas,
+  carregarGolpes,
+  carregarMarcos,
+  carregarNegocios,
+  sincronizar,
+} from '../game/acoes'
 import { carregarJogador } from '../game/conta'
 import { serverNow, syncServerTime } from '../game/serverTime'
 import { useGame } from '../game/store'
@@ -60,12 +67,12 @@ export function useSessao() {
         const [jogador, catalogos] = await Promise.all([
           carregarJogador(id),
           precisaCatalogo
-            ? Promise.all([carregarGolpes(), carregarNegocios(), carregarBandoCatalogo(), carregarFachadas()])
+            ? Promise.all([carregarGolpes(), carregarNegocios(), carregarBandoCatalogo(), carregarFachadas(), carregarMarcos()])
             : Promise.resolve(null),
         ])
         if (!ativo || userId !== id) return
         if (catalogos)
-          setCatalogos({ golpes: catalogos[0], negocios: catalogos[1], ...catalogos[2], fachadas: catalogos[3] })
+          setCatalogos({ golpes: catalogos[0], negocios: catalogos[1], ...catalogos[2], fachadas: catalogos[3], marcos: catalogos[4] })
         hydrate(jogador.profile, jogador.wallet, jogador)
         const longe = saiuEm !== null && Date.now() - saiuEm > 5 * 60_000
         const temAlgo =

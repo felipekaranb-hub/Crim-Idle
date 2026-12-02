@@ -111,7 +111,7 @@ export async function carregarJogador(userId: string): Promise<Jogador> {
     sb.from('profiles').select('*').eq('id', userId).single<ProfileRow>(),
     sb.from('wallets').select('suja, limpa, ficha, diamante').eq('user_id', userId).single<WalletRow>(),
     sb.from('golpes_jogador').select('golpe_id, tentativas, sucessos').eq('user_id', userId),
-    sb.from('negocios_jogador').select('negocio_id, nivel, cofre, fechado_ate').eq('user_id', userId),
+    sb.from('negocios_jogador').select('negocio_id, nivel, cofre, fechado_ate, marcos, obra_ate').eq('user_id', userId),
     sb.from('eventos').select('id, tipo, dados, criado_em').eq('user_id', userId).eq('visto', false)
       .order('criado_em', { ascending: false }).limit(50),
     sb.from('bando_jogador').select('personagem_id, fama, escalado, gerente_de, auto_golpe, auto_cofre').eq('user_id', userId),
@@ -153,8 +153,22 @@ export async function carregarJogador(userId: string): Promise<Jogador> {
     ? { desdeEpico: gr.desde_epico, desdeLendario: gr.desde_lendario, total: gr.total }
     : { desdeEpico: 0, desdeLendario: 0, total: 0 }
   const negocios: MeuNegocio[] = (
-    n.data as { negocio_id: string; nivel: number; cofre: number | string; fechado_ate: string | null }[]
-  ).map((r) => ({ negocioId: r.negocio_id, nivel: r.nivel, cofre: Number(r.cofre), fechadoAte: ms(r.fechado_ate) }))
+    n.data as {
+      negocio_id: string
+      nivel: number
+      cofre: number | string
+      fechado_ate: string | null
+      marcos: number
+      obra_ate: string | null
+    }[]
+  ).map((r) => ({
+    negocioId: r.negocio_id,
+    nivel: r.nivel,
+    cofre: Number(r.cofre),
+    fechadoAte: ms(r.fechado_ate),
+    marcos: r.marcos,
+    obraAte: ms(r.obra_ate),
+  }))
   const eventos: Evento[] = (
     e.data as { id: number; tipo: string; dados: Evento['dados']; criado_em: string }[]
   ).map((r) => ({ id: r.id, tipo: r.tipo, dados: r.dados, criadoEm: ms(r.criado_em)! }))

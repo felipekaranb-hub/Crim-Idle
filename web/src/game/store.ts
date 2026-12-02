@@ -5,6 +5,7 @@ import type {
   GachaEstado,
   Golpe,
   Maestria,
+  Marco,
   MeuNegocio,
   MeuPersonagem,
   MinhaFachada,
@@ -38,6 +39,7 @@ interface GameState {
   personagens: Personagem[]
   raridades: Raridade[]
   fachadas: Fachada[]
+  marcos: Marco[]
   setTab: (tab: Tab) => void
   setSessao: (sessao: Sessao) => void
   setErro: (erro: string | null) => void
@@ -47,6 +49,7 @@ interface GameState {
     personagens: Personagem[]
     raridades: Raridade[]
     fachadas: Fachada[]
+    marcos: Marco[]
   }) => void
   setEventos: (eventos: Evento[]) => void
   /** Mostrar "Enquanto você tava fora..." */
@@ -80,6 +83,7 @@ export const useGame = create<GameState>((set) => ({
   personagens: [],
   raridades: [],
   fachadas: [],
+  marcos: [],
   minhasFachadas: [],
   setTab: (tab) => set({ tab }),
   setSessao: (sessao) => set({ sessao }),

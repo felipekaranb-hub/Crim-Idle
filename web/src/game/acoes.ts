@@ -11,6 +11,7 @@ import type {
   Fachada,
   Golpe,
   Habilidade,
+  Marco,
   Negocio,
   Personagem,
   Raridade,
@@ -46,6 +47,9 @@ const ERROS: Record<string, string> = {
   fachada_nao_tem: 'Você ainda não tem essa fachada.',
   sem_grana_limpa: 'Grana limpa insuficiente. Lave mais grana suja.',
   negocio_aberto: 'Esse negócio já está aberto.',
+  em_obra: 'Negócio em obra: espere terminar para subir de nível.',
+  obra_em_andamento: 'Já tem uma obra rolando. Uma por vez.',
+  sem_marco: 'Esse negócio já fez todas as reformas.',
   atributo_invalido: 'Atributo inválido.',
   quantidade_invalida: 'Quantidade inválida.',
 }
@@ -305,4 +309,23 @@ export async function pagarArrego(negocioId?: string): Promise<number> {
   const r = await rpc<{ custo: number | string }>('pagar_arrego', { p_negocio: negocioId ?? null })
   await recarregar()
   return Number(r.custo)
+}
+
+// --- Reformas ----------------------------------------------------------------------
+
+export async function carregarMarcos(): Promise<Marco[]> {
+  const { data, error } = await precisaBackend().from('marcos').select('*').order('indice')
+  if (error) throw new Error(`Não deu pra carregar as reformas: ${error.message}`)
+  return (data as { indice: number; nivel: number; mult_custo: number | string; horas: number | string }[]).map((r) => ({
+    indice: r.indice,
+    nivel: r.nivel,
+    multCusto: Number(r.mult_custo),
+    horas: Number(r.horas),
+  }))
+}
+
+export async function iniciarReforma(negocioId: string): Promise<{ custo: number; fim: number }> {
+  const r = await rpc<{ custo: number | string; fim: string }>('iniciar_reforma', { p_negocio: negocioId })
+  await recarregar()
+  return { custo: Number(r.custo), fim: new Date(r.fim).getTime() }
 }

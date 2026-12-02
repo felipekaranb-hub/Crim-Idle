@@ -56,6 +56,7 @@ docker rm -f crim-test
 | M2 | Gatonet, Desmanche, Banca; cofre, offline, calor, batida | Pronto (em teste) |
 | M3 | Gacha de Bando, gerentes, maestria, auto-golpe | Pronto (em teste) |
 | M3+ | Lavagem (Lava-jato), fiança, arrego e rebalanceamento | Pronto (em teste) |
+| M3+ | Reformas dos negócios (marcos ×2, gasto de grana limpa) | Pronto (em teste) |
 | M4 | Espaços públicos, PvP solo e de bonde, gangues, chat | — |
 | M5 | Lavagem, reformas, todos os negócios, outros gachas | — |
 | M6 | Pagamentos, VIP, diamantes, voto TopIdle, beta fechado | — |
