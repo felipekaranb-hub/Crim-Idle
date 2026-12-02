@@ -22,3 +22,30 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* --- Cenas AFK provisórias dos negócios (a arte final vem em Rive) ---------- */
+@keyframes pisca {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+@keyframes atravessa {
+  0% { transform: translateX(-2.5rem); }
+  100% { transform: translateX(calc(100% + 2.5rem)); }
+}
+@keyframes balanca {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes faisca {
+  0%, 70%, 100% { opacity: 0; transform: scale(0.6); }
+  80% { opacity: 1; transform: scale(1.1); }
+}
+.cena { --vel: 1; }
+.cena-pisca { animation: pisca calc(1.2s / var(--vel)) ease-in-out infinite; }
+.cena-atravessa { animation: atravessa calc(4s / var(--vel)) linear infinite; }
+.cena-balanca { animation: balanca calc(0.9s / var(--vel)) ease-in-out infinite; }
+.cena-faisca { animation: faisca calc(1.6s / var(--vel)) linear infinite; }
+.cena-parada * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cena * { animation: none !important; }
+}

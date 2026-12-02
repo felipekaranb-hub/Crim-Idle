@@ -1,7 +1,7 @@
 # Crim Idle — regras do projeto
 
 Idle de navegador de crime brasileiro (paródia). Design completo no GDD:
-https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy — resumo em `docs/design.md`.
+`docs/GDD.md` (online: https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy) — resumo em `docs/design.md`.
 
 ## Regras que não se quebram
 
@@ -25,3 +25,4 @@ https://claude.ai/artifact/R7Tvd763c1A9uaYK7iHtiy — resumo em `docs/design.md`
 - Migrations numeradas em `supabase/migrations/NNNN_descricao.sql`, nunca editar uma já aplicada.
 - Fórmulas de balanceamento ficam centralizadas (uma fonte só) e espelham o GDD.
 - Antes de commitar: `cd web && npm run build && npm run lint`.
+- Mudou o banco? Cubra a regra em `supabase/tests/` (o CI aplica `bootstrap.sql`, todas as migrations e os testes).
