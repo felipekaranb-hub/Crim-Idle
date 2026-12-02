@@ -71,6 +71,8 @@ export interface ResultadoGolpe {
   ficha: number
   nivel: number
   subiu: number
+  /** Pontos de atributo ganhos com a subida. */
+  pontos: number
   presoAte: number | null
 }
 

@@ -9,6 +9,7 @@ import {
   disposicaoAtual,
   faixaCalor,
   msAteProximaDisposicao,
+  pontosPorNivel,
   xpProximo,
 } from '../game/formulas'
 import { useGame } from '../game/store'
@@ -67,6 +68,11 @@ export function Perfil() {
           </span>
         </div>
         <Barra valor={profile.xp} max={xpMax} cor="bg-suja" rotulo="Experiência" />
+        {profile.nivel < 50 && (
+          <p className="mt-2 text-xs text-zinc-500">
+            Nível {profile.nivel + 1}: +{pontosPorNivel(profile.nivel + 1)} pontos e disposição cheia
+          </p>
+        )}
       </div>
 
       <div className={card}>

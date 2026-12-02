@@ -21,12 +21,20 @@ export function validarApelido(apelido: string): string | null {
 
 // --- Nível e XP --------------------------------------------------------------
 
-/** XP para passar do nível atual para o próximo: 100 * nivel^1,5. */
+// SQL: public.xp_proximo e public.pontos_por_nivel (migration 0005).
+// Começo rápido que desacelera: no nível 49 a curva encontra a do GDD (100·n^1,5).
+
+/** XP para passar do nível atual para o próximo: 15 · nível². */
 export function xpProximo(nivel: number): number {
-  return Math.round(100 * nivel ** 1.5)
+  return 15 * nivel * nivel
 }
 
-export const PONTOS_POR_NIVEL = 3
+/** Pontos ganhos ao chegar no nível: 5 até o 10, 4 até o 20, 3 depois. */
+export function pontosPorNivel(nivel: number): number {
+  if (nivel <= 10) return 5
+  if (nivel <= 20) return 4
+  return 3
+}
 
 export const ATRIBUTOS: { key: Atributo; nome: string; uso: string }[] = [
   { key: 'forca', nome: 'Força', uso: 'Assaltos, porrada no PvP, defesa' },

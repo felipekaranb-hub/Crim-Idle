@@ -91,7 +91,7 @@ update profiles set nivel = 1 where id = auth.uid();
 update profiles set disposicao = 2, disposicao_em = now() where id = auth.uid();
 select pg_temp.assert(pg_temp.erro($$select fazer_golpe('roubar_velhinha')$$) = 'sem_disposicao', 'sem disposição não golpeia');
 
-update profiles set disposicao = 50, disposicao_em = now() - interval '7 minutes' where id = auth.uid();
+update profiles set xp = 0, disposicao = 50, disposicao_em = now() - interval '7 minutes' where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0, 0.5]);
 select fazer_golpe('roubar_velhinha');
 select pg_temp.assert((select disposicao from profiles where id = auth.uid()) = 47, 'disposição 50 + 2 (7 min) - 5 = 47');
@@ -100,25 +100,40 @@ select pg_temp.assert((select disposicao_atual(disposicao, disposicao_em) from p
 select pg_temp.assert((select now() - disposicao_em from profiles where id = auth.uid()) = interval '1 minute',
   'o minuto parcial rumo ao próximo ponto é preservado');
 
-update profiles set disposicao = 100, disposicao_em = now() - interval '2 hours' where id = auth.uid();
+update profiles set xp = 0, disposicao = 100, disposicao_em = now() - interval '2 hours' where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0, 0.5]);
 select fazer_golpe('roubar_velhinha');
 select pg_temp.assert((select disposicao || '|' || (disposicao_em = now()) from profiles where id = auth.uid()) = '95|true',
   'disposição cheia: o relógio recomeça do gasto');
 
--- XP e nível -------------------------------------------------------------------
-update profiles set xp = 95, nivel = 1, pontos_livres = 0, disposicao = 100, disposicao_em = now() where id = auth.uid();
+-- XP e nível (0005: 15·n², pontos 5/4/3, subir enche a disposição) -------------
+select pg_temp.assert(xp_proximo(1) = 15 and xp_proximo(10) = 1500 and xp_proximo(49) = 36015, 'curva de XP 15·n²');
+select pg_temp.assert(pontos_por_nivel(2) = 5 and pontos_por_nivel(10) = 5 and pontos_por_nivel(11) = 4
+  and pontos_por_nivel(20) = 4 and pontos_por_nivel(21) = 3, 'pontos por nível: 5 até o 10, 4 até o 20, 3 depois');
+
+update profiles set xp = 10, nivel = 1, pontos_livres = 0, disposicao = 40, disposicao_em = now() - interval '1 hour' where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0, 0.5]);
 truncate r; insert into r select fazer_golpe('roubar_velhinha');
-select pg_temp.assert((select nivel || '/' || xp || '/' || pontos_livres from profiles where id = auth.uid()) = '2/5/3',
-  'sobe para o nível 2 com 5 XP de sobra e 3 pontos');
-select pg_temp.assert((select (j->>'subiu')::int from r) = 1, 'resultado avisa que subiu 1 nível');
+select pg_temp.assert((select nivel || '/' || xp || '/' || pontos_livres from profiles where id = auth.uid()) = '2/5/5',
+  'sobe para o nível 2 com 5 XP de sobra e 5 pontos');
+select pg_temp.assert((select (j->>'subiu')::int || '/' || (j->>'pontos')::int from r) = '1/5', 'resultado avisa: subiu 1 nível, 5 pontos');
+select pg_temp.assert((select disposicao || '|' || (disposicao_em = now()) from profiles where id = auth.uid()) = '100|true',
+  'subir de nível enche a disposição');
 
 update profiles set xp = 1000, nivel = 1, pontos_livres = 0 where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0, 0.5]);
 select fazer_golpe('roubar_velhinha');
-select pg_temp.assert((select nivel || '/' || xp || '/' || pontos_livres from profiles where id = auth.uid()) = '4/107/9',
-  '1010 XP no nível 1 = nível 4 com 107 (100 + 283 + 520 gastos) e 9 pontos');
+select pg_temp.assert((select nivel || '/' || xp || '/' || pontos_livres from profiles where id = auth.uid()) = '6/185/25',
+  '1010 XP no nível 1 = nível 6 com 185 (15 + 60 + 135 + 240 + 375 gastos) e 25 pontos');
+
+update profiles set xp = 1490, nivel = 10, pontos_livres = 0 where id = auth.uid();
+select pg_temp.fila(array[0.0, 0.0, 0.5]);
+select fazer_golpe('roubar_velhinha');
+select pg_temp.assert((select nivel || '/' || pontos_livres from profiles where id = auth.uid()) = '11/4', 'chegar no 11 dá 4 pontos');
+update profiles set xp = 5990, nivel = 20, pontos_livres = 0 where id = auth.uid();
+select pg_temp.fila(array[0.0, 0.0, 0.5]);
+select fazer_golpe('roubar_velhinha');
+select pg_temp.assert((select nivel || '/' || pontos_livres from profiles where id = auth.uid()) = '21/3', 'chegar no 21 dá 3 pontos');
 
 update profiles set xp = 0, nivel = 50 where id = auth.uid();
 select pg_temp.fila(array[0.0, 0.0, 0.5]);

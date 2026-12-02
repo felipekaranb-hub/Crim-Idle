@@ -90,6 +90,7 @@ export async function fazerGolpe(golpeId: string): Promise<ResultadoGolpe> {
     ficha: number
     nivel: number
     subiu: number
+    pontos: number
     preso_ate: string | null
   }>('fazer_golpe', { p_golpe: golpeId })
   await recarregar()
@@ -102,6 +103,7 @@ export async function fazerGolpe(golpeId: string): Promise<ResultadoGolpe> {
     ficha: r.ficha,
     nivel: r.nivel,
     subiu: r.subiu,
+    pontos: r.pontos ?? 0,
     presoAte: ms(r.preso_ate),
   }
 }

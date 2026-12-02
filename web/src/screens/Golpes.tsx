@@ -94,7 +94,7 @@ function Resultado({ r, golpe, onFechar }: { r: ResultadoGolpe; golpe?: Golpe; o
           onClick={() => setTab('perfil')}
           className="mt-3 w-full rounded-lg bg-ficha py-2 text-sm font-bold text-asfalto"
         >
-          Subiu pro nível {r.nivel}! Distribuir {r.subiu * 3} pontos
+          Subiu pro nível {r.nivel}! Disposição cheia. Distribuir {r.pontos} pontos
         </button>
       )}
     </div>

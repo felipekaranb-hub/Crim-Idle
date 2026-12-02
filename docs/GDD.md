@@ -48,11 +48,15 @@ São três moedas e uma ficha de gacha, e o dinheiro real nunca vira sorte: diam
 
 ## Progressão do jogador
 
-O jogador sobe do nível 1 ao 100 (MVP até o 50), ganha 3 pontos de atributo por nível e gasta disposição para fazer golpes.
+O jogador sobe do nível 1 ao 100 (MVP até o 50), ganha pontos de atributo a cada nível e gasta disposição para fazer golpes. A progressão é rápida no começo e desacelera com o tempo (decisão de dez/2026, validada em simulação).
 
 ```latex
-XP_{proximo} = 100 \cdot nivel^{1,5}
+XP_{proximo} = 15 \cdot nivel^{2}
 ```
+
+- No nível 49 essa curva encontra a original (100 · nível^1,5); antes disso é bem mais barata.
+- Pontos por nível: 5 até o nível 10, 4 até o 20, 3 depois.
+- Subir de nível enche a disposição.
 
 | Atributo | Serve para | Usado por |
 | --- | --- | --- |
