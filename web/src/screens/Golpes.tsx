@@ -234,6 +234,10 @@ export function Golpes() {
   async function executar<T>(acao: () => Promise<T>, depois: (r: T) => void) {
     setOcupado(true)
     setErro(null)
+    // O resultado anterior some na hora: nunca mostrar um "Deu bom!" velho
+    // enquanto o servidor decide o golpe novo.
+    setResultado(null)
+    setFuga(null)
     try {
       depois(await acao())
     } catch (e) {
